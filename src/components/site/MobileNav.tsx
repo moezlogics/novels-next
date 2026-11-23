@@ -20,7 +20,7 @@ export default function MobileNav({ community = false, shop = true, cats = [] }:
   }, [sheet]);
   if (/^\/shop\/(cart|checkout|success)(\/|$)/.test(path)) return null;
   const onCat = cats.some((c) => path === `/${c.slug}/` || path.startsWith(`/${c.slug}/page/`));
-  const active = sheet || onCat ? "categories" : path === "/" ? "home" : path.startsWith("/account") || path.startsWith("/login") || path.startsWith("/register") ? "account" : path.startsWith("/shop") ? "shop" : path.startsWith("/community") ? "community" : "";
+  const active = sheet || onCat ? "categories" : path === "/" ? "home" : path.startsWith("/account") || path.startsWith("/saved") || path.startsWith("/login") || path.startsWith("/register") ? "account" : path.startsWith("/shop") ? "shop" : path.startsWith("/community") ? "community" : "";
   const item = (key: string, href: string, icon: string, label: string, rel?: string) => (
     <Link href={href} className={active === key ? "active" : ""} aria-current={active === key ? "page" : undefined} rel={rel}>
       <Ico name={icon} />

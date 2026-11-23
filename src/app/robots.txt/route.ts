@@ -14,6 +14,7 @@ export async function GET() {
     "Disallow: /seller/",
     "Disallow: /api/",
     "Disallow: /account/",
+    "Disallow: /saved/",
     "Disallow: /login/",
     "Disallow: /register/",
     shopOpen ? "Disallow: /shop/cart/\nDisallow: /shop/checkout/\nDisallow: /shop/success/" : "Disallow: /shop/",

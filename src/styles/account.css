@@ -161,84 +161,6 @@
 
 .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
-/* Saved grid */
-.saved-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-@media (min-width: 640px) {
-  .saved-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-.saved-card {
-  display: flex;
-  gap: 14px;
-  padding: 14px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  text-decoration: none;
-  color: inherit;
-  position: relative;
-  transition: box-shadow 0.15s, border-color 0.15s;
-}
-.saved-card:hover {
-  border-color: var(--theme-secondary);
-  box-shadow: 0 4px 16px rgba(14, 116, 144, 0.1);
-}
-
-.saved-cover {
-  width: 72px;
-  height: 96px;
-  border-radius: 8px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #f1f5f9;
-}
-.saved-cover img { width: 100%; height: 100%; object-fit: cover; }
-.saved-cover-ph {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #94a3b8;
-  font-size: 1.4rem;
-}
-
-.saved-body { flex: 1; min-width: 0; padding-right: 28px; }
-.saved-body h3 {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 4px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.saved-writer { font-size: 0.75rem; color: #64748b; margin: 0 0 6px; }
-.saved-meta { font-size: 0.78rem; color: var(--theme-secondary); font-weight: 600; margin: 0 0 6px; }
-.saved-continue { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
-
-.saved-remove {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #94a3b8;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.78rem;
-}
-.saved-remove:hover { background: #fee2e2; color: #dc2626; }
 
 /* ── App-style Auth & Account Styles ── */
 .acct-auth-sheet {
@@ -542,3 +464,17 @@
 .acct-order-link:hover {
   background: #f8fafc;
 }
+
+/* Saved novels */
+.saved-page{padding-top:12px}
+.saved-count,.saved-loading{margin:0 0 12px;color:#64748b;font-size:.85rem}
+.saved-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+@media(min-width:640px){.saved-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1024px){.saved-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.saved-item{display:flex;flex-direction:column;min-width:0}
+.saved-link{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit}
+.saved-link .book-cover-wrapper{display:block;margin-bottom:6px}
+.saved-link b{font-size:.95rem;color:#1e293b;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.saved-link small{font-size:.8rem;color:#64748b}
+.saved-remove{align-self:flex-start;margin-top:6px;padding:4px 0;border:0;background:none;color:#94a3b8;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.saved-remove:hover{color:#dc2626}

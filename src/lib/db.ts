@@ -62,6 +62,8 @@ export const col = {
   settings: () => coll<T.Settings>("settings"),
   counters: () => coll<{ _id: string; seq: number }>("counters"),
   progress: () => coll<T.ReadingProgress>("reading_progress"),
+  saved: () => coll<{ member_id: number; post_id: number; created_at: Date }>("saved_novels"),
+  notes: () => coll<{ member_id: number; post_id: number; text: string; page: number; updated_at: Date }>("reader_notes"),
   sellers: () => coll<T.Seller>("sellers"),
   reviews: () => coll<T.ProductReview>("product_reviews"),
   redirects: () => coll<T.Redirect>("redirects"),
@@ -168,6 +170,8 @@ async function ensureIndexes(db: Db) {
     db.collection("redirects").createIndex({ from: 1 }, { unique: true }),
     db.collection("product_views").createIndex({ seller_id: 1, day: 1 }),
     db.collection("reading_progress").createIndex({ member_id: 1, post_id: 1 }, { unique: true }),
+    db.collection("reader_notes").createIndex({ member_id: 1, post_id: 1 }, { unique: true }),
+    db.collection("saved_novels").createIndexes([{ key: { member_id: 1, post_id: 1 }, unique: true }, { key: { member_id: 1, created_at: -1 } }]),
     db.collection("member_interests").createIndex({ member_id: 1, category_id: 1 }, { unique: true }),
   ]);
 }

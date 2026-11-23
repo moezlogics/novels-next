@@ -79,3 +79,15 @@ body.reader-open .site-mobile-nav{display:none!important}
 .dr .dr-parts button{flex-shrink:0;padding:6px 14px;border-radius:999px;border:1.5px solid #334155;background:#111827;color:#e2e8f0!important;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
 .dr .dr-parts button.on{background:#f59e0b;border-color:#f59e0b;color:#111827!important}
 .dr-focus .dr-parts{display:none}
+
+/* my notes */
+.dr-notes-btn{position:relative}
+.dr-notes-btn.has::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px #18202b}
+.dr .dr-notes-head{display:flex;align-items:center;justify-content:space-between;margin:-4px -6px 8px 0}
+.dr .dr-notes-head h3{margin:0}
+.dr .dr-notes-page{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:.88rem;font-weight:700;color:#e2e8f0}
+.dr .dr-notes-page input{width:90px;height:42px;border-radius:12px;border:1.5px solid #475569;background:#0b1220;color:#fff;text-align:center;font:inherit;font-size:1.05rem;font-weight:800}
+.dr .dr-notes-page input:focus,.dr .dr-notes textarea:focus{outline:none;border-color:#f59e0b}
+.dr .dr-notes-page small{color:#94a3b8!important;font-weight:600}
+.dr .dr-notes textarea{width:100%;min-height:150px;max-height:45vh;resize:vertical;padding:12px;border-radius:12px;border:1.5px solid #475569;background:#0b1220;color:#f8fafc;font:inherit;font-size:16px;line-height:1.55}
+.dr .dr-notes textarea::placeholder{color:#64748b}

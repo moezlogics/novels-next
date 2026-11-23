@@ -1,6 +1,16 @@
-import { permanentRedirect } from "next/navigation";
+import AcctTopNav from "@/components/account/TopNav";
+import SavedList from "@/components/account/SavedList";
 
-/** The reader no longer saves pages (Google's viewer cannot tell us the page), so this page is gone. */
+export const metadata = { title: { absolute: "Saved novels" }, robots: "noindex, nofollow" };
+
+/** Novels the reader saved for later (this browser, and their account when signed in). */
 export default function SavedPage() {
-  permanentRedirect("/");
+  return (
+    <>
+      <AcctTopNav title="Saved novels" />
+      <div className="acct-app-shell saved-page">
+        <SavedList />
+      </div>
+    </>
+  );
 }

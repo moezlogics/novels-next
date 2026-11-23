@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSaved } from "@/lib/savedStore";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { avatarColor, initial, mediaUrl } from "@/lib/utils";
@@ -103,6 +104,7 @@ export default function AccountHome({ member, orderCount, communityOpen, needPho
     setGuestInput(g);
   }, []);
 
+  const { list: savedList } = useSaved();
   const signOut = async () => {
     if (!confirm("Sign out of your account?")) return;
     await fetch("/api/auth/logout/", { method: "POST" }).catch(() => {});
@@ -150,6 +152,7 @@ export default function AccountHome({ member, orderCount, communityOpen, needPho
           </div>
           <div className="acct-menu-list">
             {communityOpen ? item(`/community/u/${encodeURIComponent(member.username)}/`, "fa-users", "Community Activities", <span className="acct-menu-hint">Posts &amp; profile</span>, "", "nofollow") : null}
+            {item("/saved/", "fa-bookmark", "Saved Novels", <span className="acct-menu-badge">{savedList.length}</span>)}
             {item("/account/orders/", "fa-box", "My Orders", <span className="acct-menu-badge">{orderCount + guestOrders}</span>)}
             {communityOpen ? item("/community/", "fa-house", "Community Feed", null, "", "nofollow") : null}
             <button type="button" className="acct-menu-item" onClick={() => setEdit(true)}>
@@ -192,6 +195,7 @@ export default function AccountHome({ member, orderCount, communityOpen, needPho
           </div>
           <div className="acct-menu-list">
             {communityOpen ? item("/login/?return=/account/", "fa-users", "Community Activities", <span className="acct-lock-pill"><i className="fa-solid fa-lock"></i> Sign in</span>, "acct-menu-item-locked") : null}
+            {item("/saved/", "fa-bookmark", "Saved Novels", <span className="acct-menu-badge">{savedList.length}</span>)}
             {item("/account/orders/", "fa-box", "My Orders", <span className="acct-menu-badge">{guestOrders}</span>)}
           </div>
           <div className="acct-card acct-guest-card">

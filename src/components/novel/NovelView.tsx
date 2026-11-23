@@ -9,6 +9,7 @@ import Ico from "../Icons";
 import Comments from "./Comments";
 import { DownloadButton, EpisodeList, NovelTracker, ReadButton } from "./NovelClient";
 import { WhatsAppGlyph } from "../site/WhatsAppFab";
+import SaveButton from "./SaveButton";
 
 function RelCard({ p }: { p: { id: number; title: string; slug: string; image: string } }) {
   return (
@@ -64,6 +65,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           <div className="sp-hero-img">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover} alt={n.title} fetchPriority="high" loading="eager" decoding="async" width={260} height={325} />
+            <SaveButton card={{ id: n.id, title: n.title, slug: n.slug, image: n.image, writer_name: n.writer?.name || "" }} />
             {showShop ? (
               <div className="sp-buy-now-wrap">
                 <Link href={`/shop/${n.product!.slug}/`} className="sp-buy-now-btn" rel="nofollow">

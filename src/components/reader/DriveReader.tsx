@@ -1,8 +1,9 @@
 "use client";
 import "@/styles/drive-reader.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getPrefs, savePrefs, type ReaderPrefs } from "@/lib/readerStore";
 import { drivePreviewUrl } from "@/lib/pdfConst";
+import { loadNote, saveNote } from "@/lib/notesStore";
 
 /**
  * Reader = Google Drive's own PDF viewer inside our reader screen.
@@ -40,6 +41,16 @@ export default function DriveReader({ pid, items, requested, title, cover, total
   const [focus, setFocus] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [part, setPart] = useState(0);
+  // my notes for this novel
+  const [notes, setNotes] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [notePage, setNotePage] = useState("");
+  const [noteState, setNoteState] = useState<"" | "saving" | "saved" | "offline">("");
+  const [toast, setToast] = useState("");
+  const panelOpen = useRef(false);
+  panelOpen.current = sheet || notes;
+  const noteTimer = useRef(0);
+  const dirty = useRef(false);
   const driveId = (items[part] || items[0]).driveId;
   const multi = items.length > 1;
   // "Read" on Episode 3 → show Episode 3 (keeps the same frame when it is already showing)
@@ -53,7 +64,47 @@ export default function DriveReader({ pid, items, requested, title, cover, total
   }, [requested, items.length]);
 
 
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    loadNote(pid).then((n) => {
+      if (!alive) return;
+      setNoteText(n.text);
+      setNotePage(n.page ? String(n.page) : "");
+      if (n.page) setToast(`Last time you were on page ${n.page}. Tap the page number at the bottom to jump there.`);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [visible, pid]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 6500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const flushNote = (text = noteText, page = notePage) => {
+    clearTimeout(noteTimer.current);
+    if (!dirty.current) return;
+    dirty.current = false;
+    setNoteState("saving");
+    saveNote(pid, text, parseInt(page, 10) || 0).then((ok) => setNoteState(ok ? "saved" : "offline"));
+  };
+  const editNote = (text: string, page: string) => {
+    setNoteText(text);
+    setNotePage(page);
+    dirty.current = true;
+    setNoteState("");
+    clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => flushNote(text, page), 700);
+  };
+  const closeNotes = () => {
+    flushNote();
+    setNotes(false);
+  };
+
   const close = () => {
+    flushNote();
     if (location.hash === "#read") history.back();
     else onClose();
   };
@@ -67,17 +118,18 @@ export default function DriveReader({ pid, items, requested, title, cover, total
     const onPop = () => {
       if (location.hash === "#read") return;
       setSheet(false);
+      setNotes(false);
       onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setSheet((open) => {
-        if (!open) {
-          if (location.hash === "#read") history.back();
-          else onClose();
-        }
-        return false;
-      });
+      if (panelOpen.current) {
+        setSheet(false);
+        setNotes(false);
+        return;
+      }
+      if (location.hash === "#read") history.back();
+      else onClose();
     };
     window.addEventListener("popstate", onPop);
     document.addEventListener("keydown", onKey);
@@ -125,7 +177,11 @@ export default function DriveReader({ pid, items, requested, title, cover, total
           <i className="fa-solid fa-eye-slash"></i>
           <span className="dr-hide-sm">Focus</span>
         </button>
-        <button className="dr-btn" onClick={() => setSheet(true)} title="Reading settings" aria-label="Reading settings">
+        <button className={`dr-btn dr-notes-btn${noteText.trim() || notePage ? " has" : ""}`} onClick={() => (setSheet(false), setNotes(true))} title="My notes for this novel" aria-label="My notes">
+          <i className="fa-solid fa-pen-to-square"></i>
+          <span className="dr-hide-sm">Notes</span>
+        </button>
+        <button className="dr-btn" onClick={() => (closeNotes(), setSheet(true))} title="Reading settings" aria-label="Reading settings">
           <i className="fa-solid fa-sliders"></i>
         </button>
       </header>
@@ -150,6 +206,34 @@ export default function DriveReader({ pid, items, requested, title, cover, total
           <i className="fa-solid fa-eye"></i>
         </button>
       </div>
+
+      {notes ? (
+        <>
+          <div className="dr-sheet-bg" onClick={closeNotes} />
+          <div className="dr-sheet dr-notes" role="dialog" aria-label="My notes">
+            <div className="dr-notes-head">
+              <h3>My notes</h3>
+              <button className="dr-btn" onClick={closeNotes} aria-label="Close notes">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <label className="dr-notes-page">
+              <span>I&apos;m on page</span>
+              <input type="number" inputMode="numeric" min={1} max={totalPages || undefined} placeholder="—" value={notePage} onChange={(e) => editNote(noteText, e.target.value.replace(/\D/g, "").slice(0, 5))} />
+              {totalPages ? <small>of {totalPages}</small> : null}
+            </label>
+            <textarea value={noteText} onChange={(e) => editNote(e.target.value, notePage)} maxLength={5000} dir="auto" rows={7} placeholder="Write anything: where you stopped, a favourite line, a character's name…" aria-label="Note" />
+            <p className="dr-note">
+              {noteState === "saving" ? "Saving…" : noteState === "saved" ? "Saved ✓ — it stays with this novel." : noteState === "offline" ? "Saved on this phone. It will reach your account when you are online." : "Saved automatically, only you can see it."}
+            </p>
+          </div>
+        </>
+      ) : null}
+      {toast && visible ? (
+        <div className="dr-toast" role="status" onClick={() => setToast("")}>
+          {toast}
+        </div>
+      ) : null}
 
       {sheet ? (
         <>

@@ -194,3 +194,15 @@ body.reader-open .kn-wa-fab,body.page-shop-app .kn-wa-fab.kn-hide-shop{display:n
 .kn-first{display:block;text-align:center;margin:18px 0 0;font-size:.9rem;font-weight:600;color:var(--theme-primary)}
 
 .kn-wa-fab.is-drag{cursor:grabbing}.kn-wa-fab.is-drag .kn-wa-dot{transform:scale(1.1);box-shadow:0 10px 26px rgba(37,211,102,.5),0 4px 10px rgba(0,0,0,.2)}
+
+/* novel page: round "Save for later" bookmark on the cover */
+.sp-hero-img{position:relative}
+.sp-save{position:absolute;top:6px;right:6px;z-index:2;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#475569;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.sp-save i{width:15px;height:15px}
+.sp-save:active{transform:scale(.92)}
+.sp-save.on{background:var(--theme-primary);color:#fff}
+.sp-save:disabled{opacity:.8}
+@media(min-width:768px){.sp-save{top:10px;right:10px;width:40px;height:40px}.sp-save i{width:17px;height:17px}}
+.sp-save-toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:#0f172a;color:#fff;font-size:.86rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap}
+.sp-save-toast a{color:#fde68a;text-decoration:underline;text-underline-offset:2px}
+@media(min-width:1024px){.sp-save-toast{bottom:24px}}
