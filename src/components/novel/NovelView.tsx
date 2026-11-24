@@ -10,6 +10,7 @@ import Comments from "./Comments";
 import { DownloadButton, EpisodeList, NovelTracker, ReadButton } from "./NovelClient";
 import { WhatsAppGlyph } from "../site/WhatsAppFab";
 import SaveButton from "./SaveButton";
+import BookCard from "../site/BookCard";
 
 function RelCard({ p }: { p: { id: number; title: string; slug: string; image: string } }) {
   return (
@@ -207,6 +208,17 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
             </tbody>
           </table>
         </div>
+
+        {n.related?.length ? (
+          <section className="sp-related" aria-label="Related novels">
+            <h2 className="sp-related-h">Related Novels</h2>
+            <div className="sp-related-grid">
+              {n.related.map((p) => (
+                <BookCard key={p.id} post={p} small={false} coverClass="" sizes="(min-width: 768px) 200px, 25vw" />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {n.description ? <div className="sp-content" dangerouslySetInnerHTML={{ __html: cleanDescription(n.description) }} /> : null}
 

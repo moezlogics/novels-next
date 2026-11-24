@@ -7,6 +7,7 @@ export interface Post {
   category_id: number | null; // primary category
   additional_categories: number[];
   category_ids: number[]; // primary + additional (for fast queries)
+  related_ids?: number[]; // "Related Novels" picked by hand in the editor (max 4, in order)
   writer_id: number | null;
   series_id: number | null;
   season_number: number | null;

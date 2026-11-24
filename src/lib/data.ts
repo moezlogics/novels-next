@@ -154,6 +154,7 @@ export interface NovelDetail {
   series: { name: string; slug: string } | null;
   season_number: number | null;
   seasons: { id: number; title: string; slug: string; season_number: number | null }[];
+  related: PostCard[];
   relatedWriter: PostCard[];
   relatedCategory: PostCard[];
   product: { slug: string; price: number; sale_price: number | null; stock: number } | null;
@@ -180,9 +181,32 @@ export const getNovel = unstable_cache(
     const relW = p.writer_id
       ? await posts.find({ writer_id: p.writer_id, _id: { $ne: p._id }, status: "active" }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
       : [];
-    const exclude = [p._id, ...seasonsRaw.map((s) => s._id), ...relW.map((r) => r._id)];
+    const picked = (p.related_ids || []).filter((x) => x !== p._id).slice(0, 4);
+    const pickedRows = picked.length ? await posts.find({ _id: { $in: picked }, status: "active" }, { projection: CARD_PROJ }).toArray() : [];
+    const manual = picked.map((id) => pickedRows.find((r) => r._id === id)).filter((r): r is (typeof pickedRows)[number] => !!r);
+    const exclude = [p._id, ...seasonsRaw.map((s) => s._id), ...relW.map((r) => r._id), ...manual.map((r) => r._id)];
+    // "Related Novels" under the info table: hand-picked ones first, then the novels sharing the most categories
+    const relCats = p.category_ids?.length ? p.category_ids : p.category_id ? [p.category_id] : [];
+    const related: { _id: number; title: string; slug: string; image: string; writer_id: number | null }[] = [...manual];
+    if (related.length < 4 && relCats.length)
+      related.push(
+        ...(await posts
+          .aggregate<{ _id: number; title: string; slug: string; image: string; writer_id: number | null }>([
+            { $match: { status: "active", _id: { $nin: exclude }, category_ids: { $in: relCats } } },
+            { $addFields: { _shared: { $size: { $setIntersection: [{ $ifNull: ["$category_ids", []] }, relCats] } } } },
+            { $sort: { _shared: -1, reads: -1, _id: -1 } },
+            { $limit: Math.max(0, 4 - manual.length) },
+            { $project: CARD_PROJ },
+          ])
+          .toArray()),
+      );
+    if (related.length < 4) {
+      const have = [...exclude, ...related.map((r) => r._id)];
+      related.push(...(await posts.find({ status: "active", _id: { $nin: have } }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4 - related.length).toArray()));
+    }
+    const excludeC = [...exclude, ...related.map((r) => r._id)];
     const relC = p.category_id
-      ? await posts.find({ status: "active", _id: { $nin: exclude }, category_ids: p.category_id }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
+      ? await posts.find({ status: "active", _id: { $nin: excludeC }, category_ids: p.category_id }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
       : [];
 
     return {
@@ -210,7 +234,8 @@ export const getNovel = unstable_cache(
       series: series ? { name: series.name, slug: series.slug } : null,
       season_number: p.season_number ?? null,
       seasons: seasonsRaw.map((s) => ({ id: s._id, title: s.title, slug: s.slug, season_number: s.season_number ?? null })),
-      relatedWriter: await toCards(relW),
+      related: await toCards(related),
+      relatedWriter: await toCards(relW.filter((r) => !manual.some((m) => m._id === r._id))),
       relatedCategory: await toCards(relC),
       product: product ? { slug: product.slug, price: product.price, sale_price: product.sale_price ?? null, stock: product.stock } : null,
     };

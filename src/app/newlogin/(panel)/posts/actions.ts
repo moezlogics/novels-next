@@ -112,6 +112,7 @@ export async function savePost(fd: FormData) {
     image: await imageFrom(fd, "image", title),
     read_online_url: readUrl,
     episodes: parseEpisodes(str(fd, "episodes", 200000)),
+    related_ids: [...new Set(str(fd, "related_ids", 200).split(",").map((x) => parseInt(x, 10)).filter((x) => x > 0 && x !== id))].slice(0, 4),
     download_url: dlUrl,
     file_size: str(fd, "file_size", 100),
     file_type: str(fd, "file_type", 100) || "PDF",

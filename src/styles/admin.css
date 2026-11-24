@@ -156,3 +156,17 @@
 .seo-tpls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .seo-tpls small { flex-basis: 100%; }
 .seo-tpls code { background: rgba(127,127,127,.15); padding: 0 4px; border-radius: 4px; }
+
+/* novel editor: Related Novels picker */
+.rel-pick-sel{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.rel-pick-row{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px}
+.rel-pick-row img,.rel-pick-ph,.rel-pick-drop img{width:28px;height:35px;object-fit:cover;border-radius:4px;flex:none;background:rgba(255,255,255,.08)}
+.rel-pick-t{flex:1;min-width:0;font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-pick-t em{color:#fca5a5;font-style:normal;font-size:.75rem}
+.rel-pick-search{position:relative}
+.rel-pick-drop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:280px;overflow-y:auto;background:#111827;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:4px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.rel-pick-drop button{display:flex;align-items:center;gap:8px;width:100%;padding:6px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;font-size:.84rem;text-align:left;cursor:pointer}
+.rel-pick-drop button:hover{background:rgba(255,255,255,.07)}
+.rel-pick-drop button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-pick-drop button i{color:var(--a-acc)}
+.rel-pick-empty{padding:10px;color:#94a3b8;font-size:.82rem}

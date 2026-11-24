@@ -3,6 +3,7 @@ import type { Post } from "@/lib/types";
 import { CategoryPicker, ConfirmButton, ImageField, RichText, SeoBox, SlugInput, Submit } from "./Fields";
 import DriveTools from "./DriveTools";
 import EpisodesEditor from "./EpisodesEditor";
+import RelatedPicker from "./RelatedPicker";
 import { savePost, deletePost } from "@/app/newlogin/(panel)/posts/actions";
 import { siteUrl } from "@/lib/settings";
 
@@ -135,6 +136,10 @@ export default function PostForm({ post, cats, writers, series }: { post?: Post 
 
             <div className="a-card">
               <CategoryPicker cats={cats} selected={p?.category_ids || []} primary={p?.category_id ?? null} />
+            </div>
+
+            <div className="a-card">
+              <RelatedPicker selected={p?.related_ids || []} currentId={p?._id} />
             </div>
 
             <div className="a-card">
