@@ -456,7 +456,7 @@ export function CategoryPicker({ cats, selected, primary }: { cats: { id: number
   );
 }
 
-export function SlugInput({ name = "slug", defaultValue = "", sourceName = "title", prefix = "/", withWriter = false }: { name?: string; defaultValue?: string; sourceName?: string; prefix?: string; withWriter?: boolean }) {
+export function SlugInput({ name = "slug", defaultValue = "", sourceName = "title", prefix = "/", withWriter = false, help }: { name?: string; defaultValue?: string; sourceName?: string; prefix?: string; withWriter?: boolean; help?: string }) {
   const [v, setV] = useState(defaultValue);
   const [touched, setTouched] = useState(!!defaultValue);
   // novels: "{title}-novel-by-{writer}", built live as soon as a writer is picked
@@ -490,7 +490,7 @@ export function SlugInput({ name = "slug", defaultValue = "", sourceName = "titl
           placeholder="auto-generated"
         />
       </div>
-      <small>{withWriter && !defaultValue ? "Auto: novel name + writer name. You can edit it; once saved it stays the same." : "Leave empty to auto-generate. Changing it changes the page URL."}</small>
+      <small>{help || (withWriter && !defaultValue ? "Auto: novel name + writer name. You can edit it; once saved it stays the same." : "Leave empty to auto-generate. Changing it changes the page URL.")}</small>
     </div>
   );
 }

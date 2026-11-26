@@ -124,6 +124,8 @@ export async function savePost(fd: FormData) {
     updated_at: new Date(),
     posted_date: posted ? new Date(posted) : existing?.posted_date || new Date(),
   };
+  // first time the novel goes live (kept for ever after)
+  const firstLive = existing?.first_live_at || (existing?.status === "active" ? existing.posted_date : null) || (doc.status === "active" ? new Date() : null);
 
   // Save the PDF size now so the reader opens with zero extra requests
   const drive = extractDriveId(readUrl);
@@ -131,12 +133,18 @@ export async function savePost(fd: FormData) {
 
   let newId = id;
   if (existing) {
-    await posts.updateOne({ _id: existing._id }, { $set: { ...doc, pdf_size } });
-    if (existing.slug !== slug) await slugMoved(existing.slug, `/${slug}/`);
+    await posts.updateOne({ _id: existing._id }, { $set: { ...doc, pdf_size, ...(firstLive ? { first_live_at: firstLive } : {}) } });
+    if (existing.slug !== slug) {
+      // A link change only needs a redirect when the old link was public for a while
+      // (Google and readers may have it). Drafts and novels live for under a day: none.
+      const liveSince = existing.status === "active" ? existing.first_live_at || existing.posted_date : null;
+      const wasPublic = !!liveSince && Date.now() - new Date(liveSince).getTime() > 24 * 3600 * 1000;
+      await slugMoved(existing.slug, `/${slug}/`, { keepOld: wasPublic });
+    }
   }
   else {
     newId = await nextId("posts");
-    await posts.insertOne({ _id: newId, ...doc, pdf_size, views: 0, reads: 0, downloads: 0 });
+    await posts.insertOne({ _id: newId, ...doc, pdf_size, views: 0, reads: 0, downloads: 0, ...(firstLive ? { first_live_at: firstLive } : {}) });
   }
   bustSite();
   const warn = drive && !pdf_size ? " — but the Drive file is not reachable. Check that it is shared as 'Anyone with the link'." : "";
@@ -148,9 +156,11 @@ export async function deletePost(fd: FormData) {
   const id = int(fd, "id");
   if (id) {
     // a deleted novel's address goes to its category (or home), never a 404
-    const gone = await (await col.posts()).findOne({ _id: id }, { projection: { slug: 1, category_id: 1 } });
+    const gone = await (await col.posts()).findOne({ _id: id }, { projection: { slug: 1, category_id: 1, status: 1, first_live_at: 1, posted_date: 1 } });
     const cat = gone?.category_id ? await (await col.categories()).findOne({ _id: gone.category_id }, { projection: { slug: 1 } }) : null;
-    if (gone?.slug) await slugMoved(gone.slug, cat?.slug ? `/${cat.slug}/` : "/");
+    const since = gone?.status === "active" ? gone.first_live_at || gone.posted_date : null;
+    const wasPublic = !!since && Date.now() - new Date(since).getTime() > 24 * 3600 * 1000;
+    if (gone?.slug) await slugMoved(gone.slug, cat?.slug ? `/${cat.slug}/` : "/", { keepOld: wasPublic });
     await (await col.posts()).deleteOne({ _id: id });
     await (await col.comments()).deleteMany({ post_id: id });
     bustSite();

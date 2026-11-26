@@ -38,8 +38,9 @@ export async function findRedirect(path: string): Promise<{ to: string; code: nu
  * A page's URL changed in admin: send the old address to the new one (301) so Google
  * and old links never hit a 404. Also collapses chains (A→B→C becomes A→C).
  */
-export async function slugMoved(oldSlug: string | undefined | null, newTo: string) {
+export async function slugMoved(oldSlug: string | undefined | null, newTo: string, opts: { keepOld?: boolean } = {}) {
   if (!oldSlug) return;
+  const keepOld = opts.keepOld !== false;
   const from = normPath(`/${oldSlug}/`);
   const to = /^https?:\/\//i.test(newTo) ? newTo : normPath(newTo);
   if (from === to) return;
@@ -48,6 +49,12 @@ export async function slugMoved(oldSlug: string | undefined | null, newTo: strin
   const c = await col.redirects();
   await c.deleteOne({ from: to }); // the new address is a real page now
   await c.updateMany({ to: from }, { $set: { to } }); // no chains
+  if (!keepOld) {
+    // the old address was never really public (draft / brand new): no redirect needed
+    await c.deleteOne({ from });
+    revalidateTag("redirects", { expire: 0 });
+    return;
+  }
   const hit = await c.findOne({ from });
   if (hit) await c.updateOne({ _id: hit._id }, { $set: { to, code: 301 } });
   else await c.insertOne({ _id: await nextId("redirects"), from, to, code: 301, hits: 0, created_at: new Date() });

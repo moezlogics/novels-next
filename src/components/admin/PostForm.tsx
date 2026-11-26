@@ -14,6 +14,16 @@ function dt(d?: Date) {
   return x.toISOString().slice(0, 16);
 }
 
+/** What changing the link will do, in plain words. */
+function slugHelp(p?: Post | null) {
+  if (!p) return undefined;
+  const since = p.status === "active" ? p.first_live_at || p.posted_date : null;
+  const old = !!since && Date.now() - new Date(since).getTime() > 24 * 3600 * 1000;
+  return old
+    ? "This novel has been live for more than a day. If you change the link, the old link will keep working (it moves readers here)."
+    : "You can still change this link freely: the novel is a draft or new, so no redirect is made.";
+}
+
 export default function PostForm({ post, cats, writers, series }: { post?: Post | null; cats: { id: number; name: string }[]; writers: { id: number; name: string }[]; series: { id: number; name: string }[] }) {
   const p = post;
   return (
@@ -27,7 +37,7 @@ export default function PostForm({ post, cats, writers, series }: { post?: Post 
                 <label>Novel Title *</label>
                 <input type="text" name="title" defaultValue={p?.title} required placeholder="e.g. Jannat Ke Pattay" style={{ fontSize: "1.05rem", fontWeight: 700 }} />
               </div>
-              <SlugInput withWriter defaultValue={p?.slug} prefix={`${siteUrl().replace(/^https?:\/\//, "")}/`} />
+              <SlugInput withWriter help={slugHelp(p)} defaultValue={p?.slug} prefix={`${siteUrl().replace(/^https?:\/\//, "")}/`} />
               <div className="a-field" style={{ marginBottom: 0 }}>
                 <label>Description</label>
                 <RichText name="description" defaultValue={p?.description || ""} />

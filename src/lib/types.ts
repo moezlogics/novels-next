@@ -23,6 +23,7 @@ export interface Post {
   posted_date: Date;
   updated_at: Date;
   status: "active" | "draft";
+  first_live_at?: Date; // first time the novel was published (older novels: posted_date)
   is_featured: boolean;
   meta_title: string;
   meta_description: string;
