@@ -22,7 +22,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           <Header />
           <main id="app-container">{children}</main>
           <Footer />
-          <MobileNav community={!s.community_coming_soon} shop={!s.shop_coming_soon} cats={(await getCarouselCategories()).map((c) => ({ name: c.name, slug: c.slug }))} />
+          <MobileNav community={!s.community_coming_soon} shop={!s.shop_coming_soon} cats={(await getCarouselCategories()).map((c) => ({ name: c.name, slug: c.slug, image: c.image }))} />
           {/* the novel reader stays alive while the visitor moves between pages */}
           <ReaderHost />
         </>

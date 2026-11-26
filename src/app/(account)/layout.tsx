@@ -15,7 +15,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   return (
     <HtmlShell bodyClass="bg-white font-sans text-slate-800 antialiased has-mobile-nav page-account-app">
       <main id="app-container">{children}</main>
-      <MobileNav community={!s.community_coming_soon} shop={!s.shop_coming_soon} cats={(await getCarouselCategories()).map((c) => ({ name: c.name, slug: c.slug }))} />
+      <MobileNav community={!s.community_coming_soon} shop={!s.shop_coming_soon} cats={(await getCarouselCategories()).map((c) => ({ name: c.name, slug: c.slug, image: c.image }))} />
     </HtmlShell>
   );
 }

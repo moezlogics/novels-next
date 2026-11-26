@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Ico from "../Icons";
+import { letterImage, thumbUrl } from "@/lib/utils";
 
 /**
  * Bottom navigation — Home · Categories · Community · Shop · Account. Sections that are
  * "coming soon" are left out. "Categories" opens a small sheet with every category.
  */
-export default function MobileNav({ community = false, shop = true, cats = [] }: { community?: boolean; shop?: boolean; cats?: { name: string; slug: string }[] }) {
+export default function MobileNav({ community = false, shop = true, cats = [] }: { community?: boolean; shop?: boolean; cats?: { name: string; slug: string; image?: string }[] }) {
   const path = usePathname() || "/";
   const [sheet, setSheet] = useState(false);
   useEffect(() => setSheet(false), [path]);
@@ -50,12 +51,19 @@ export default function MobileNav({ community = false, shop = true, cats = [] }:
                 ✕
               </button>
             </div>
-            <div className="kn-cat-sheet-list">
-              {cats.map((c) => (
-                <Link key={c.slug} href={`/${c.slug}/`} prefetch={false} className={path === `/${c.slug}/` ? "on" : ""}>
-                  {c.name}
-                </Link>
-              ))}
+            <div className="kn-cat-grid">
+              {cats.map((c) => {
+                const on = path === `/${c.slug}/` || path.startsWith(`/${c.slug}/page/`);
+                return (
+                  <Link key={c.slug} href={`/${c.slug}/`} prefetch={false} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
+                    <span className="kn-cat-ico">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.image ? thumbUrl(c.image, 200) : letterImage(c.name)} alt="" loading="lazy" decoding="async" width={64} height={64} />
+                    </span>
+                    <span className="kn-cat-name">{c.name}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
