@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ico from "../Icons";
-import { downloadDrive, pdfFilename } from "@/lib/driveDownload";
+import { canWarmPdf, downloadDrive, pdfFilename, warmPdfCache } from "@/lib/driveDownload";
 import { bumpAffinity } from "@/lib/readerStore";
 import { readerCommand, type DlInfo, type ReaderSpec } from "@/lib/readerBus";
 
@@ -89,7 +89,15 @@ export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true 
                       <Ico name="read" /> {l.label || "Read"}
                     </button>
                     {downloads ? (
-                      <button type="button" className="sp-ep-btn sp-ep-dl" aria-label={`Download ${e.title}`} title="Download PDF" onClick={() => void downloadDrive({ driveId: l.driveId, filename: pdfFilename(`${title} ${e.title}`, dl?.site || "") })}>
+                      <button
+                        type="button"
+                        className="sp-ep-btn sp-ep-dl"
+                        aria-label={`Download ${e.title}`}
+                        title="Download PDF"
+                        onPointerEnter={() => void warmPdfCache(l.driveId)}
+                        onTouchStart={() => void warmPdfCache(l.driveId)}
+                        onClick={() => void downloadDrive({ driveId: l.driveId, filename: pdfFilename(`${title} ${e.title}`, dl?.site || "") })}
+                      >
                         <Ico name="download" />
                       </button>
                     ) : null}
@@ -108,11 +116,36 @@ export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true 
   );
 }
 
-const DL_COUNTDOWN = 5;
-
 export function DownloadButton({ pid, driveId, title, dl }: { pid: number; driveId: string; title: string; dl?: DlInfo }) {
   const [state, setState] = useState<"" | "counting" | "downloading" | "error">("");
-  const [secs, setSecs] = useState(DL_COUNTDOWN);
+  const [secs, setSecs] = useState(3);
+  const [totalSecs, setTotalSecs] = useState(3);
+  const [isCached, setIsCached] = useState(false);
+
+  const warm = () => {
+    void warmPdfCache(driveId).then((st) => {
+      if (st === "cached") setIsCached(true);
+    });
+  };
+
+  useEffect(() => {
+    if (!canWarmPdf()) return;
+    const evs = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
+    let fired = false;
+    let tid: ReturnType<typeof setTimeout> | null = null;
+    const go = () => {
+      if (fired) return;
+      fired = true;
+      evs.forEach((e) => window.removeEventListener(e, go));
+      tid = setTimeout(warm, 900);
+    };
+    evs.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, go));
+      if (tid) clearTimeout(tid);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [driveId]);
 
   useEffect(() => {
     if (state === "counting") {
@@ -131,7 +164,9 @@ export function DownloadButton({ pid, driveId, title, dl }: { pid: number; drive
 
   const start = async () => {
     if (state === "counting" || state === "downloading") return;
-    setSecs(DL_COUNTDOWN);
+    const waitSecs = isCached ? 3 : 5;
+    setTotalSecs(waitSecs);
+    setSecs(waitSecs);
     setState("counting");
     fetch("/api/track/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pid, ev: "download" }), keepalive: true }).catch(() => {});
     try {
@@ -147,7 +182,7 @@ export function DownloadButton({ pid, driveId, title, dl }: { pid: number; drive
   };
 
   const active = state === "counting" || state === "downloading";
-  const pct = state === "counting" ? Math.round(((DL_COUNTDOWN - secs + 1) / (DL_COUNTDOWN + 1)) * 100) : state === "downloading" ? 100 : 0;
+  const pct = state === "counting" ? Math.round(((totalSecs - secs + 1) / (totalSecs + 1)) * 100) : state === "downloading" ? 100 : 0;
   const text =
     state === "counting"
       ? `Starting in ${secs}s…`
@@ -162,6 +197,9 @@ export function DownloadButton({ pid, driveId, title, dl }: { pid: number; drive
       type="button"
       className={`sp-btn sp-btn-dl${active ? " is-downloading" : ""}`}
       style={{ "--download-progress": `${pct}%` } as React.CSSProperties}
+      onPointerEnter={warm}
+      onTouchStart={warm}
+      onFocus={warm}
       onClick={start}
       disabled={active}
       aria-live="polite"
