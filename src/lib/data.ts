@@ -77,12 +77,12 @@ export const getCarouselWriters = unstable_cache(
 );
 
 export const getRecentPosts = unstable_cache(
-  async (limit: number = 8) => {
-    const rows = await (await col.posts()).find({ status: "active" }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(limit).toArray();
-    return toCards(rows);
-  },
-  ["recent-posts"],
-  TAGS,
+    async (limit: number = 12) => {
+      const rows = await (await col.posts()).find({ status: "active" }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(limit).toArray();
+      return toCards(rows);
+    },
+      ["recent-posts"],
+      TAGS,
 );
 
 export const getPostsByIdsOrdered = unstable_cache(
@@ -178,35 +178,28 @@ export const getNovel = unstable_cache(
     const seasonsRaw = p.series_id
       ? await posts.find({ series_id: p.series_id, status: "active" }, { projection: { title: 1, slug: 1, season_number: 1 } }).sort({ season_number: 1, _id: 1 }).toArray()
       : [];
-    const relW = p.writer_id
-      ? await posts.find({ writer_id: p.writer_id, _id: { $ne: p._id }, status: "active" }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
-      : [];
+    type Card = { _id: number; title: string; slug: string; image: string; writer_id: number | null };
+    const seasonIds = seasonsRaw.map((s) => s._id);
     const picked = (p.related_ids || []).filter((x) => x !== p._id).slice(0, 4);
     const pickedRows = picked.length ? await posts.find({ _id: { $in: picked }, status: "active" }, { projection: CARD_PROJ }).toArray() : [];
     const manual = picked.map((id) => pickedRows.find((r) => r._id === id)).filter((r): r is (typeof pickedRows)[number] => !!r);
-    const exclude = [p._id, ...seasonsRaw.map((s) => s._id), ...relW.map((r) => r._id), ...manual.map((r) => r._id)];
-    // "Related Novels" under the info table: hand-picked ones first, then the novels sharing the most categories
-    const relCats = p.category_ids?.length ? p.category_ids : p.category_id ? [p.category_id] : [];
-    const related: { _id: number; title: string; slug: string; image: string; writer_id: number | null }[] = [...manual];
-    if (related.length < 4 && relCats.length)
-      related.push(
-        ...(await posts
-          .aggregate<{ _id: number; title: string; slug: string; image: string; writer_id: number | null }>([
-            { $match: { status: "active", _id: { $nin: exclude }, category_ids: { $in: relCats } } },
-            { $addFields: { _shared: { $size: { $setIntersection: [{ $ifNull: ["$category_ids", []] }, relCats] } } } },
-            { $sort: { _shared: -1, reads: -1, _id: -1 } },
-            { $limit: Math.max(0, 4 - manual.length) },
-            { $project: CARD_PROJ },
-          ])
-          .toArray()),
-      );
-    if (related.length < 4) {
-      const have = [...exclude, ...related.map((r) => r._id)];
-      related.push(...(await posts.find({ status: "active", _id: { $nin: have } }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4 - related.length).toArray()));
-    }
-    const excludeC = [...exclude, ...related.map((r) => r._id)];
-    const relC = p.category_id
-      ? await posts.find({ status: "active", _id: { $nin: excludeC }, category_ids: p.category_id }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
+
+    // "Related Novels" under the info table (always 4):
+    // 1) picked by hand in the editor  2) same writer  3) same main category  4) newest
+    const related: Card[] = [...manual];
+    const taken = () => [p._id, ...seasonIds, ...related.map((r) => r._id)]; // seasons already have their own bar
+    const fill = async (q: Record<string, unknown>) => {
+      if (related.length >= 4) return;
+      related.push(...(await posts.find({ status: "active", _id: { $nin: taken() }, ...q }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4 - related.length).toArray()));
+    };
+    if (p.writer_id) await fill({ writer_id: p.writer_id });
+    if (p.category_id) await fill({ category_ids: p.category_id });
+    await fill({});
+
+    // lists lower on the page never repeat a novel shown above
+    const relW: Card[] = p.writer_id ? await posts.find({ status: "active", writer_id: p.writer_id, _id: { $nin: taken() } }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray() : [];
+    const relC: Card[] = p.category_id
+      ? await posts.find({ status: "active", category_ids: p.category_id, _id: { $nin: [...taken(), ...relW.map((r) => r._id)] } }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(4).toArray()
       : [];
 
     return {
@@ -235,7 +228,7 @@ export const getNovel = unstable_cache(
       season_number: p.season_number ?? null,
       seasons: seasonsRaw.map((s) => ({ id: s._id, title: s.title, slug: s.slug, season_number: s.season_number ?? null })),
       related: await toCards(related),
-      relatedWriter: await toCards(relW.filter((r) => !manual.some((m) => m._id === r._id))),
+      relatedWriter: await toCards(relW),
       relatedCategory: await toCards(relC),
       product: product ? { slug: product.slug, price: product.price, sale_price: product.sale_price ?? null, stock: product.stock } : null,
     };

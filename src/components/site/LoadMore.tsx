@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PostCard } from "@/lib/types";
-import { placeholderCover, thumbUrl } from "@/lib/utils";
+import BookCard from "./BookCard";
 
 /**
  * Infinite scroll: the next page of novels is added to the same grid when the reader
@@ -44,14 +43,7 @@ export default function LoadMore({ query, totalPages, start = 1 }: { query: stri
   return (
     <>
       {items.map((p) => (
-        <Link key={p.id} href={`/${p.slug}/`} className="flex flex-col group cursor-pointer mb-6 no-underline">
-          <div className="book-cover-wrapper mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="book-cover-img" src={p.image ? thumbUrl(p.image, 400) : placeholderCover(p.title)} alt={p.title} loading="lazy" width={300} height={375} />
-          </div>
-          <h3 className="font-title-md text-title-md text-slate-800 line-clamp-2 group-hover:text-primary transition-colors">{p.title}</h3>
-          <p className="font-body-md text-body-md text-slate-500 mt-1">{p.writer_name}</p>
-        </Link>
+        <BookCard key={p.id} post={p} coverClass="mb-4" small={false} />
       ))}
       <div ref={sentinel} className="col-span-full" />
       {!done ? (
