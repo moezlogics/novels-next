@@ -272,7 +272,7 @@ export const SETTINGS_TABS: Tab[] = [
         title: "Custom code",
         icon: "fa-file-code",
         fields: [
-          { k: "custom_head_code", label: "Extra code for <head> (scripts load after first interaction)", type: "code", rows: 4, max: 20000 },
+          { k: "custom_head_code", label: "Extra code for <head>", type: "code", rows: 5, max: 20000, help: "Added directly inside <head> HTML (for verification tags, Google AdSense, Tag Manager, etc.)." },
           { k: "custom_footer_code", label: "Extra code before </body>", type: "code", rows: 4, max: 20000 },
           { k: "custom_css", label: "Custom CSS", type: "code", rows: 6, max: 50000 },
         ],

@@ -17,6 +17,7 @@ export async function requireAdmin(mainOnly = false): Promise<AdminUser> {
 /** Clear the public site cache after any content change (same idea as clear_page_cache()). */
 export function bustSite() {
   revalidateTag("content", { expire: 0 });
+  revalidateTag("settings", { expire: 0 });
   revalidateTag("comments", { expire: 0 });
   revalidateTag("sitemap", { expire: 0 });
   revalidatePath("/", "layout");

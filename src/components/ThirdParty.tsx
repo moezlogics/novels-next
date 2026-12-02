@@ -1,7 +1,15 @@
 "use client";
 import { useEffect } from "react";
 
-/** Google Analytics / LaraPush snippets — injected after first interaction (never on the LCP path). */
+function cloneScript(old: HTMLScriptElement): HTMLScriptElement {
+  const s = document.createElement("script");
+  for (const { name, value } of Array.from(old.attributes)) s.setAttribute(name, value);
+  if (!old.hasAttribute("defer")) s.async = true;
+  if (old.textContent) s.text = old.textContent;
+  return s;
+}
+
+/** Google Analytics / LaraPush / footer snippets — injected after first interaction (never on the LCP path). */
 export default function ThirdParty({ snippets }: { snippets: string[] }) {
   useEffect(() => {
     const w = window as Window & { __knThirdParty?: boolean };
@@ -15,13 +23,12 @@ export default function ThirdParty({ snippets }: { snippets: string[] }) {
         wrap.innerHTML = html;
         Array.from(wrap.childNodes).forEach((node) => {
           if (node.nodeName === "SCRIPT") {
-            const old = node as HTMLScriptElement;
-            const s = document.createElement("script");
-            if (old.src) s.src = old.src;
-            s.async = true;
-            s.text = old.textContent || "";
-            document.body.appendChild(s);
-          } else if (node.nodeType === 1) document.body.appendChild(node);
+            document.body.appendChild(cloneScript(node as HTMLScriptElement));
+          } else if (node.nodeType === 1) {
+            const el = node as Element;
+            el.querySelectorAll("script").forEach((sc) => sc.replaceWith(cloneScript(sc)));
+            document.body.appendChild(el);
+          }
         });
       });
     };
