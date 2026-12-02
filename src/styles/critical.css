@@ -61,7 +61,7 @@ body.page-account-app .site-footer{display:none!important}
 .sp-table tr:nth-child(even){background:#f8fafc}
 .sp-table td:first-child{font-weight:700;color:#475569;white-space:nowrap;width:36%}
 @media(min-width:768px){.sp-wrap{padding:24px 16px 60px}.sp-hero-img{flex:0 0 290px;width:290px;min-height:363px}.sp-title{font-size:2.1rem}}
-@media(max-width:500px){.sp-hero{gap:14px}.sp-hero-img{flex:0 0 145px;width:145px;min-height:182px}.sp-title{font-size:1.55rem}.sp-actions-wrap{gap:8px;margin-top:12px}.sp-btn{padding:8px 0!important;font-size:0.9rem!important;gap:6px!important}.sp-buy-now-wrap{margin-top:8px}.sp-buy-now-btn{padding:6px 0!important;font-size:0.78rem!important;border-radius:6px!important}}
+@media(max-width:500px){.sp-hero{gap:12px}.sp-hero-img{flex:0 0 clamp(154px,44vw,185px);width:clamp(154px,44vw,185px);min-height:195px}.sp-title{font-size:1.4rem;line-height:1.28}.sp-actions-wrap{gap:8px;margin-top:12px}.sp-btn{padding:8px 8px!important;font-size:.84rem!important;gap:6px!important}.sp-buy-now-wrap{margin-top:8px}.sp-buy-now-btn{padding:6px 0!important;font-size:.78rem!important;border-radius:6px!important}}
 .sp-internal .sp-rel-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%}
 .sp-series-bar{display:flex;align-items:center;gap:10px;margin:0 0 18px;padding:8px 10px;background:#f8fafc;border:1px solid #e8edf2;border-radius:10px}
 .sp-series-tabs{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
