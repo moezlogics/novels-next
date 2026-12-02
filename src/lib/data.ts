@@ -77,7 +77,7 @@ export const getCarouselWriters = unstable_cache(
 );
 
 export const getRecentPosts = unstable_cache(
-    async (limit: number = 12) => {
+    async (limit: number = 24) => {
       const rows = await (await col.posts()).find({ status: "active" }, { projection: CARD_PROJ }).sort({ _id: -1 }).limit(limit).toArray();
       return toCards(rows);
     },

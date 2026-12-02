@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Banner } from "@/lib/types";
+import { useRef, useEffect, useState } from "react";
+import type { Banner, PostCard } from "@/lib/types";
 import { mediaUrl } from "@/lib/utils";
+import BookCard from "./BookCard";
 
 function BannerSet({ list, kind }: { list: Banner[]; kind: "m" | "d" }) {
   const track = useRef<HTMLDivElement>(null);
@@ -62,6 +62,72 @@ export function Banners({ mobile, desktop }: { mobile: Banner[]; desktop: Banner
     <>
       {mobile.length ? <BannerSet list={mobile} kind="m" /> : null}
       {desktop.length ? <BannerSet list={desktop} kind="d" /> : null}
+    </>
+  );
+}
+
+const HOME_PER_PAGE = 24;
+
+export function HomeRecentLoadMore({ initialIds, total }: { initialIds: number[]; total: number }) {
+  const [items, setItems] = useState<PostCard[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(() => Math.ceil(total / HOME_PER_PAGE));
+  const [exhausted, setExhausted] = useState(() => total <= initialIds.length);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const lockRef = useRef(false);
+
+  const load = async () => {
+    if (lockRef.current || exhausted || page >= totalPages) return;
+    lockRef.current = true;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const nextPage = page + 1;
+      const r = await fetch(`/api/archive/?page=${nextPage}&limit=${HOME_PER_PAGE}`);
+      if (!r.ok) throw new Error();
+      const d: { totalPages?: number; items?: PostCard[] } = await r.json();
+      const nextTotalPages = typeof d.totalPages === "number" ? d.totalPages : totalPages;
+      const batch = d.items || [];
+      setTotalPages(nextTotalPages);
+      setItems((prev) => {
+        const seen = new Set(initialIds);
+        for (const x of prev) seen.add(x.id);
+        const fresh = batch.filter((x) => !seen.has(x.id));
+        return fresh.length ? [...prev, ...fresh] : prev;
+      });
+      setPage(nextPage);
+      if (!batch.length || nextPage >= nextTotalPages) setExhausted(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      lockRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {items.map((p) => (
+        <BookCard key={p.id} post={p} />
+      ))}
+      {!exhausted && page < totalPages ? (
+        <div className="col-span-full kn-load-more-wrap">
+          <button type="button" className="kn-load-more-btn" onClick={load} disabled={busy}>
+            {busy ? (
+              <>
+                <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading…
+              </>
+            ) : failed ? (
+              "Could not load — Tap to try again"
+            ) : (
+              <>
+                Load More <i className="fa-solid fa-chevron-down" aria-hidden="true"></i>
+              </>
+            )}
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }

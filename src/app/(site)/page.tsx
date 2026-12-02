@@ -4,11 +4,11 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { thumbUrl } from "@/lib/utils";
 import { getSettings, siteUrl } from "@/lib/settings";
-import { getCarouselCategories, getCarouselWriters, getPostsByIdsOrdered, getRecentPosts, getTrendingPosts } from "@/lib/data";
+import { getArchive, getCarouselCategories, getCarouselWriters, getPostsByIdsOrdered, getTrendingPosts } from "@/lib/data";
 import { buildMeta } from "@/lib/seo";
 import BookCard from "@/components/site/BookCard";
 import JsonLd from "@/components/JsonLd";
-import { Banners } from "@/components/site/HomeClient";
+import { Banners, HomeRecentLoadMore } from "@/components/site/HomeClient";
 import RoundCarousel from "@/components/site/RoundCarousel";
 
 export const revalidate = 3600;
@@ -21,13 +21,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const s = await getSettings();
-  const [cats, writers, recent, famous, trending] = await Promise.all([
+  const [cats, writers, recentArchive, famous, trending] = await Promise.all([
     getCarouselCategories(),
     getCarouselWriters(),
-    getRecentPosts(12),
+    getArchive({}, 1, 24),
     getPostsByIdsOrdered((s.homepage_famous_ids || []).slice(0, 24)),
     getTrendingPosts(8),
   ]);
+  const recent = recentArchive.items;
   // the first cover is the biggest thing on a phone screen: start downloading it from the <head>
   const lcp = recent[0]?.image;
   if (lcp) preload(thumbUrl(lcp, 400), { as: "image", imageSrcSet: `${thumbUrl(lcp, 200)} 200w, ${thumbUrl(lcp, 400)} 400w`, imageSizes: "(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 33vw", fetchPriority: "high" });
@@ -70,6 +71,7 @@ export default async function HomePage() {
                 {recent.map((p, i) => (
                 <BookCard key={p.id} post={p} eager={i < 3} />
                 ))}
+                {recentArchive.total > recent.length ? <HomeRecentLoadMore initialIds={recent.map((p) => p.id)} total={recentArchive.total} /> : null}
               </div>
             </>
         ) : null}
