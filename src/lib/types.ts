@@ -202,6 +202,11 @@ export interface Media {
   alt_text: string;
   caption: string;
   description: string;
+  title?: string; // image title (AI)
+  ai_at?: Date; // when the AI wrote the text
+  ai_model?: string;
+  ai_error?: string; // last AI failure, "" when fine
+  ai_pending?: boolean; // waiting for the background AI job
   mime: string;
   filesize: number;
   width: number;
@@ -445,6 +450,8 @@ export interface Settings {
   seo_tpl_writer?: string;
   seo_tpl_page?: string;
   seo_tpl_product?: string;
+  image_ai_enabled?: boolean; // AI alt/caption/description for every uploaded image
+  image_ai_model?: string; // OpenAI vision model (cheap: gpt-4o-mini)
   seo_tpl_store?: string;
   twitter_handle?: string;
   noindex_search?: boolean;

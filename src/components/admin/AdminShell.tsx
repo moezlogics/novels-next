@@ -64,6 +64,7 @@ export default function AdminShell({ user, badges, children }: { user: { usernam
     },
     { label: "Settings", icon: "fa-gear", href: `${A}/settings/`, main: true },
     { label: "SEO Health", icon: "fa-magnifying-glass-chart", href: `${A}/seo/`, main: true },
+    { label: "Image SEO (AI)", icon: "fa-wand-magic-sparkles", href: `${A}/image-seo/`, main: true },
     { label: "Redirects", icon: "fa-route", href: `${A}/redirects/`, main: true },
     { label: "Tools & Cache", icon: "fa-screwdriver-wrench", href: `${A}/tools/`, main: true },
     { label: "Account", icon: "fa-user", children: [{ label: "My Profile", href: `${A}/profile/` }, ...(isMain ? [{ label: "Manage Users", href: `${A}/users/` }] : [])] },

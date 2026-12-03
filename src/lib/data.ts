@@ -6,6 +6,45 @@ import type { Post, PostCard } from "./types";
 
 const TAGS = { tags: ["content"], revalidate: 3600 };
 
+export interface ImageText {
+  alt: string;
+  title: string;
+  caption: string;
+  description: string;
+}
+
+/** Alt text, title, caption and description of stored images (written by AI or the admin). */
+export const getImageText = unstable_cache(
+  async (paths: string[]): Promise<Record<string, ImageText>> => {
+    const list = [...new Set(paths.filter(Boolean).map((p) => p.replace(/^\/+/, "")))];
+    if (!list.length) return {};
+    const rows = await (await col.media()).find({ path: { $in: list } }, { projection: { path: 1, alt_text: 1, title: 1, caption: 1, description: 1 } }).toArray();
+    return Object.fromEntries(rows.map((m) => [m.path, { alt: m.alt_text || "", title: m.title || "", caption: m.caption || "", description: m.description || "" }]));
+  },
+  ["image-text"],
+  { tags: ["media", "content"], revalidate: 3600 },
+);
+
+/** Give <img> tags in stored HTML their alt/title from the media library when they have none. */
+export function withImageText(html: string, text: Record<string, ImageText>): string {
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1] || "";
+    const key = src.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-w(200|400)\.webp$/i, ".webp");
+    const t = text[key];
+    if (!t) return tag;
+    let out = tag;
+    const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    if (t.alt && !/\salt=["'][^"']+["']/i.test(out)) out = out.replace(/\salt=["']\s*["']/i, "").replace(/<img\b/i, `<img alt="${esc(t.alt)}"`);
+    if (t.title && !/\stitle=/i.test(out)) out = out.replace(/<img\b/i, `<img title="${esc(t.title)}"`);
+    return out;
+  });
+}
+
+/** Image paths used inside stored HTML. */
+export function htmlImagePaths(html: string): string[] {
+  return [...String(html || "").matchAll(/<img\b[^>]*\ssrc=["']([^"']+)["']/gi)].map((m) => m[1].replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-w(200|400)\.webp$/i, ".webp"));
+}
+
 function escRx(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -82,6 +82,8 @@ export async function saveImage(file: File, opts: { dir?: "images" | "uploads/co
     height,
     created_at: new Date(),
   });
+  // alt/caption/description by AI, in the background (the upload does not wait)
+  void import("./imageSeo").then((m) => m.queueImageMeta(id, rel)).catch(() => {});
   return { id, path: rel, width, height };
 }
 

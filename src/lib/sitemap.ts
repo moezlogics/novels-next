@@ -11,6 +11,7 @@ interface UrlEntry {
   changefreq: string;
   priority: string;
   lastmod?: Date | string | null;
+  images?: string[]; // absolute image URLs shown on the page
 }
 
 interface IndexEntry {
@@ -62,10 +63,11 @@ function renderUrlset(base: string, entries: UrlEntry[]): string {
   const body = entries
     .map((e) => {
       const lm = toIso(e.lastmod);
-      return `  <url>\n    <loc>${esc(base + e.loc)}</loc>\n${lm ? `    <lastmod>${lm}</lastmod>\n` : ""}    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`;
+      const imgs = (e.images || []).map((u) => `    <image:image>\n      <image:loc>${esc(u)}</image:loc>\n    </image:image>\n`).join("");
+      return `  <url>\n    <loc>${esc(base + e.loc)}</loc>\n${lm ? `    <lastmod>${lm}</lastmod>\n` : ""}    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n${imgs}  </url>`;
     })
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`;
 }
 
 async function getCategoryLastmods(ids?: number[]): Promise<Map<number, Date>> {
@@ -200,7 +202,7 @@ async function buildSubXml(kind: SubSitemapKind, page: number, base: string, sho
 
   if (kind === "posts") {
     const rows = await (await col.posts())
-      .find({ status: "active", slug: { $gt: "" } }, { projection: { slug: 1, posted_date: 1, updated_at: 1 } })
+      .find({ status: "active", slug: { $gt: "" } }, { projection: { slug: 1, posted_date: 1, updated_at: 1, image: 1 } })
       .sort({ _id: -1 })
       .skip(skip)
       .limit(SITEMAP_CHUNK)
@@ -210,6 +212,7 @@ async function buildSubXml(kind: SubSitemapKind, page: number, base: string, sho
       changefreq: "weekly",
       priority: "0.8",
       lastmod: p.updated_at || p.posted_date,
+      images: p.image && !/\.svg$/i.test(p.image) ? [/^https?:/i.test(p.image) ? p.image : `${base}/${String(p.image).replace(/^\/+/, "")}`] : [],
     }));
   } else if (kind === "categories") {
     const rows = await (await col.categories())

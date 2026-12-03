@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { findRedirect } from "@/lib/redirects";
 import { fillTitle, getSettings, siteUrl } from "@/lib/settings";
-import { getArchive, getCategory, getComments, getNovel, getPage, getWriter, resolveSlug } from "@/lib/data";
+import { getArchive, getCategory, getComments, getImageText, getNovel, getPage, getWriter, resolveSlug } from "@/lib/data";
 import { buildMeta, ogImage } from "@/lib/seo";
 import { termDescription, termTitle } from "@/lib/termSeo";
 import { excerpt } from "@/lib/utils";
@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: n.meta_description || excerpt(n.description, 155),
       path: `/${n.slug}/`,
       image: ogImage(n.image, base),
+      imageAlt: n.image ? (await getImageText([n.image]))[n.image]?.alt : undefined,
       type: "article",
       author: n.writer?.name,
       published: n.posted_date,

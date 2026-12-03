@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CommentView, NovelDetail } from "@/lib/data";
+import { getImageText, htmlImagePaths, withImageText, type CommentView, type NovelDetail } from "@/lib/data";
 import { preconnect } from "react-dom";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { bookSchema, breadcrumb } from "@/lib/seo";
@@ -40,12 +40,15 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
   }
   const dlId = extractDriveId(n.download_url);
   const cover = n.image ? thumbUrl(n.image, 400) : placeholderCover(n.title);
+  const imgText = await getImageText([n.image, n.writer?.profile_pic || "", ...htmlImagePaths(n.description)]);
+  const coverText = imgText[n.image] || null;
+  const writerText = n.writer?.profile_pic ? imgText[n.writer.profile_pic] || null : null;
   const showShop = n.product && !s.shop_coming_soon;
   const hasSeries = n.series && n.seasons.length > 1;
 
   return (
     <>
-      <JsonLd data={bookSchema(base, { ...n, writer: n.writer })} />
+      <JsonLd data={bookSchema(base, { ...n, writer: n.writer }, coverText)} />
       <JsonLd data={breadcrumb(base, [...(n.category ? [{ name: n.category.name, path: `/${n.category.slug}/` }] : []), { name: n.title, path: `/${n.slug}/` }])} />
       {hasSeries ? (
         <JsonLd
@@ -65,7 +68,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
         <div className="sp-hero">
           <div className="sp-hero-img">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt={n.title} fetchPriority="high" loading="eager" decoding="async" width={260} height={325} />
+            <img src={cover} alt={coverText?.alt || `${n.title} novel cover`} title={coverText?.title || undefined} fetchPriority="high" loading="eager" decoding="async" width={260} height={325} />
             <SaveButton card={{ id: n.id, title: n.title, slug: n.slug, image: n.image, writer_name: n.writer?.name || "" }} />
             {showShop ? (
               <div className="sp-buy-now-wrap">
@@ -220,7 +223,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </section>
         ) : null}
 
-        {n.description ? <div className="sp-content" dangerouslySetInnerHTML={{ __html: cleanDescription(n.description) }} /> : null}
+        {n.description ? <div className="sp-content" dangerouslySetInnerHTML={{ __html: withImageText(cleanDescription(n.description), imgText) }} /> : null}
 
         <div className="sp-share">
           <span className="sp-share-label">Share:</span>
@@ -239,7 +242,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           <div className="sp-author-card">
             {n.writer.profile_pic ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={mediaUrl(n.writer.profile_pic)} alt={n.writer.name} className="sp-author-avatar" />
+              <img src={mediaUrl(n.writer.profile_pic)} alt={writerText?.alt || n.writer.name} title={writerText?.title || undefined} className="sp-author-avatar" />
             ) : (
               <div className="sp-author-avatar">{n.writer.name.charAt(0).toUpperCase()}</div>
             )}

@@ -4,6 +4,7 @@ import { back, int, requireAdmin, str } from "@/lib/admin";
 import { deleteStoredFile, saveImage } from "@/lib/storage";
 import { ConfirmButton, Flash, Submit } from "@/components/admin/Fields";
 import { formatDate, thumbUrl } from "@/lib/utils";
+import { applyImageMeta, bustImageMeta, imageAiReady, isAiImage } from "@/lib/imageSeo";
 
 export const metadata = { title: "Media" };
 
@@ -37,7 +38,12 @@ async function update(fd: FormData) {
     }
     back("/newlogin/media/", "Image deleted");
   }
-  await media.updateOne({ _id: id }, { $set: { alt_text: str(fd, "alt_text", 300), caption: str(fd, "caption", 300) } });
+  if (str(fd, "a") === "ai") {
+    const m = await applyImageMeta(id);
+    back(`/newlogin/media/?open=${id}`, m?.ai_error ? `AI could not write text: ${m.ai_error}` : "AI text written ✓", m?.ai_error ? "err" : "ok");
+  }
+  await media.updateOne({ _id: id }, { $set: { alt_text: str(fd, "alt_text", 300), title: str(fd, "title", 120), caption: str(fd, "caption", 300), description: str(fd, "description", 1000) } });
+  await bustImageMeta();
   back(`/newlogin/media/?open=${id}`, "Saved");
 }
 
@@ -92,11 +98,33 @@ export default async function Media({ searchParams }: { searchParams: Promise<{ 
               <input type="text" name="alt_text" defaultValue={open.alt_text} />
             </div>
             <div className="a-field">
+              <label>Title</label>
+              <input type="text" name="title" defaultValue={open.title || ""} />
+            </div>
+            <div className="a-field">
               <label>Caption</label>
               <input type="text" name="caption" defaultValue={open.caption} />
             </div>
+            <div className="a-field">
+              <label>Description</label>
+              <textarea name="description" rows={3} defaultValue={open.description} />
+            </div>
+            <p className="a-muted" style={{ fontSize: ".76rem" }}>
+              {open.ai_pending
+                ? "AI is writing the text for this image…"
+                : open.ai_error
+                  ? `Last AI try failed: ${open.ai_error}`
+                  : open.ai_at
+                    ? `Written by AI (${open.ai_model || "OpenAI"}) on ${formatDate(open.ai_at)}. You can edit it.`
+                    : "Not written by AI yet."}
+            </p>
             <div className="a-row">
               <Submit className="a-btn a-btn-p a-btn-sm">Save</Submit>
+              {imageAiReady() && isAiImage(open.path) ? (
+                <button name="a" value="ai" className="a-btn a-btn-g a-btn-sm" title="Let AI look at the image and write the text again">
+                  <i className="fa-solid fa-wand-magic-sparkles"></i> Write with AI
+                </button>
+              ) : null}
               <ConfirmButton name="a" value="delete" message="Delete this image file? Pages using it will show a broken image.">
                 <i className="fa-solid fa-trash-can"></i> Delete
               </ConfirmButton>

@@ -14,6 +14,7 @@ export interface MetaInput {
   description: string;
   path: string; // canonical path, e.g. "/about/"
   image?: string;
+  imageAlt?: string;
   type?: "website" | "article" | "product";
   robots?: string;
   author?: string;
@@ -62,7 +63,7 @@ export function buildMeta(s: Settings, base: string, raw: MetaInput): Metadata {
             publishedTime: m.published,
             modifiedTime: m.modified,
             authors: m.author ? [m.author] : undefined,
-            images: img ? [{ url: img, alt: m.title }] : undefined,
+            images: img ? [{ url: img, alt: m.imageAlt || m.title }] : undefined,
           }
         : {
             siteName: s.site_name,
@@ -71,14 +72,14 @@ export function buildMeta(s: Settings, base: string, raw: MetaInput): Metadata {
             url,
             type: "website",
             locale: "en_US",
-            images: img ? [{ url: img, alt: m.title }] : undefined,
+            images: img ? [{ url: img, alt: m.imageAlt || m.title }] : undefined,
           },
     twitter: {
       card: "summary_large_image",
       site: s.twitter_handle || undefined,
       title: m.title,
       description: m.description,
-      images: img ? [{ url: img, alt: m.title }] : undefined,
+      images: img ? [{ url: img, alt: m.imageAlt || m.title }] : undefined,
     },
     other,
   };
@@ -130,7 +131,7 @@ export function breadcrumb(base: string, items: { name: string; path: string }[]
   };
 }
 
-export function bookSchema(base: string, n: { title: string; slug: string; description: string; image: string; posted_date: string; updated_at?: string; writer?: { name: string; slug: string } | null; file_type: string; pages: number | null }) {
+export function bookSchema(base: string, n: { title: string; slug: string; description: string; image: string; posted_date: string; updated_at?: string; writer?: { name: string; slug: string } | null; file_type: string; pages: number | null }, cover?: { alt: string; title: string; caption: string; description: string } | null) {
   const url = `${base}/${n.slug}/`;
   return {
     "@context": "https://schema.org",
@@ -138,7 +139,13 @@ export function bookSchema(base: string, n: { title: string; slug: string; descr
     "@id": `${url}#book`,
     name: n.title,
     url,
-    ...(n.image ? { image: ogImage(n.image, base) } : {}),
+    ...(n.image
+      ? {
+          image: cover
+            ? { "@type": "ImageObject", url: ogImage(n.image, base), contentUrl: ogImage(n.image, base), name: cover.title || n.title, caption: cover.caption || cover.alt, description: cover.description || undefined }
+            : ogImage(n.image, base),
+        }
+      : {}),
     description: stripTags(n.description).slice(0, 300),
     inLanguage: "en",
     bookFormat: "https://schema.org/EBook",

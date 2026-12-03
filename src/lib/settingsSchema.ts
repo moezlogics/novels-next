@@ -112,6 +112,15 @@ export const SETTINGS_TABS: Tab[] = [
         ],
       },
       {
+        title: "Image SEO (AI)",
+        icon: "fa-wand-magic-sparkles",
+        help: "Every uploaded image gets alt text, title, caption and description written by OpenAI (uses OPENAI_API_KEY from .env). About Rs 0.15 per image with gpt-4o-mini. Older images: Admin → Image SEO (AI).",
+        fields: [
+          { k: "image_ai_enabled", label: "Write image text with AI on upload", type: "bool" },
+          { k: "image_ai_model", label: "Model", ph: "gpt-4o-mini", half: true, max: 60, help: "Cheap vision models: gpt-4o-mini (default), gpt-4.1-mini, gpt-4.1-nano." },
+        ],
+      },
+      {
         title: "Indexing",
         icon: "fa-robot",
         fields: [

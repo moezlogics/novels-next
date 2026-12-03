@@ -77,6 +77,8 @@ export const DEFAULT_SETTINGS: Settings = {
   seo_tpl_writer: "%title%",
   seo_tpl_page: "%title%",
   seo_tpl_product: "%title% — Buy Printed Book %sep% %site%",
+  image_ai_enabled: true,
+  image_ai_model: "gpt-4o-mini",
   seo_tpl_store: "%title% — Books by this seller %sep% %site%",
   twitter_handle: "",
   noindex_search: true,
