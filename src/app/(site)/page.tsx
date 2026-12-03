@@ -2,7 +2,7 @@ import "@/styles/index.css";
 import "@/styles/carousel.css";
 import type { Metadata } from "next";
 import { preload } from "react-dom";
-import { thumbUrl } from "@/lib/utils";
+import { coverSrcSet, thumbUrl } from "@/lib/utils";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { getArchive, getCarouselCategories, getCarouselWriters, getPostsByIdsOrdered, getTrendingPosts } from "@/lib/data";
 import { buildMeta } from "@/lib/seo";
@@ -31,7 +31,7 @@ export default async function HomePage() {
   const recent = recentArchive.items;
   // the first cover is the biggest thing on a phone screen: start downloading it from the <head>
   const lcp = recent[0]?.image;
-  if (lcp) preload(thumbUrl(lcp, 400), { as: "image", imageSrcSet: `${thumbUrl(lcp, 200)} 200w, ${thumbUrl(lcp, 400)} 400w`, imageSizes: "(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 33vw", fetchPriority: "high" });
+  if (lcp) preload(thumbUrl(lcp, 400), { as: "image", imageSrcSet: coverSrcSet(lcp), imageSizes: "(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 33vw", fetchPriority: "high" });
   const base = siteUrl();
   const famousTitle = s.homepage_famous_title?.trim() || "Famous Novels";
   const title = s.homepage_title || s.site_name;

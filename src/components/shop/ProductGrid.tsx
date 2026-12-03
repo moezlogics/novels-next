@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { thumbUrl } from "@/lib/utils";
+import { thumbUrl, coverSrcSet } from "@/lib/utils";
 import type { ProductView } from "@/lib/shop";
 import { AddToCartButton } from "./ShopUI";
 
@@ -26,7 +26,7 @@ export default function ProductGrid({ items, showSeller = true }: { items: Produ
           {p.stock <= 0 ? <div className="shop-card-badge" style={{ left: "auto", right: 8, background: "#475569" }}>Sold out</div> : null}
           <Link href={`/shop/${p.slug}/`} className="shop-card-image-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.image ? thumbUrl(p.image, 400) : "/images/kitab1-1.png"} className="shop-card-image" alt={p.title} loading={i < 4 ? "eager" : "lazy"} decoding="async" />
+            <img src={p.image ? thumbUrl(p.image, 400) : "/images/kitab1-1.png"} srcSet={p.image ? coverSrcSet(p.image) : undefined} sizes="(min-width: 1024px) 220px, 50vw" className="shop-card-image" alt={p.title} loading={i < 4 ? "eager" : "lazy"} decoding="async" />
           </Link>
           <div className="shop-card-body">
             <Link href={`/shop/${p.slug}/`} className="shop-card-title">

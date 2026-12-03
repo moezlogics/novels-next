@@ -20,21 +20,24 @@ const TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-/** Serve a file from STORAGE_DIR. Missing "-w200/-w400" thumbs are generated on the fly. */
+/** Serve a file from STORAGE_DIR. Missing "-x200/-x400/-x800" (and old "-w") copies are made on the fly. */
 export async function serveStorage(req: Request, rel: string): Promise<Response> {
   const abs = storagePath(rel);
   if (!abs || /\.(php\d?|phtml|js|html?)$/i.test(abs)) return new Response("Not found", { status: 404 });
 
   let st = await fsp.stat(abs).catch(() => null);
   if (!st) {
-    const m = abs.match(/^(.*)-w(\d{2,4})\.webp$/i);
+    const m = abs.match(/^(.*)-([wx])(\d{2,4})\.webp$/i);
     if (m) {
-      const w = Math.min(1200, parseInt(m[2], 10));
+      const w = Math.min(1200, parseInt(m[3], 10));
       const src = await findOriginal(m[1]);
       if (src) {
         try {
           const sharp = (await import("sharp")).default;
-          await sharp(src).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 74 }).toFile(abs);
+          const meta = await sharp(src).metadata();
+          // already this small (and already WebP): use the file as it is, never compress it twice
+          if (/\.webp$/i.test(src) && (meta.width || 0) <= w) await fsp.copyFile(src, abs);
+          else await sharp(src).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 82, smartSubsample: true }).toFile(abs);
           st = await fsp.stat(abs).catch(() => null);
         } catch {}
       }

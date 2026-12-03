@@ -52,11 +52,22 @@ export function mediaUrl(path: string | null | undefined): string {
   return "/" + p.replace(/^(\.\.\/)+/, "").replace(/^\/+/, "");
 }
 
-/** Pick the generated -w200 / -w400 variant for covers (falls back to the original). */
-export function thumbUrl(path: string | null | undefined, width: 200 | 400 = 400): string {
+/**
+ * A smaller copy of a stored image: "-x200 / -x400 / -x800" (made at upload, or on the first
+ * request for older images). The "x" sizes are the sharper set (quality 82); the old "-w" files
+ * stay on disk only for old links.
+ */
+export function thumbUrl(path: string | null | undefined, width: 200 | 400 | 800 = 400): string {
   const u = mediaUrl(path);
-  if (!u || !u.startsWith("/images/") || !/\.webp$/i.test(u) || /-w\d+\.webp$/i.test(u)) return u;
-  return u.replace(/\.webp$/i, `-w${width}.webp`);
+  if (!u || !u.startsWith("/images/") || !/\.webp$/i.test(u) || /-[wx]\d+\.webp$/i.test(u)) return u;
+  return u.replace(/\.webp$/i, `-x${width}.webp`);
+}
+
+/** srcset for covers, so phones with sharp screens get a big enough picture. */
+export function coverSrcSet(path: string | null | undefined): string | undefined {
+  const u = mediaUrl(path);
+  if (!u || !u.startsWith("/images/") || !/\.webp$/i.test(u) || /-[wx]\d+\.webp$/i.test(u)) return undefined;
+  return `${thumbUrl(path, 200)} 200w, ${thumbUrl(path, 400)} 400w, ${thumbUrl(path, 800)} 800w`;
 }
 
 export function placeholderCover(label = "Novel"): string {

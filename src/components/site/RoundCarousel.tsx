@@ -64,6 +64,8 @@ export default function RoundCarousel({ items, active, label, eager = 4 }: { ite
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={c.image ? thumbUrl(c.image, 200) : letterImage(c.name)}
+                  srcSet={c.image ? `${thumbUrl(c.image, 200)} 200w, ${thumbUrl(c.image, 400)} 400w` : undefined}
+                  sizes="78px"
                   alt={c.name}
                   style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", display: "block" }}
                   loading={i >= eager && !on ? "lazy" : "eager"}

@@ -29,7 +29,7 @@ export const getImageText = unstable_cache(
 export function withImageText(html: string, text: Record<string, ImageText>): string {
   return html.replace(/<img\b[^>]*>/gi, (tag) => {
     const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1] || "";
-    const key = src.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-w(200|400)\.webp$/i, ".webp");
+    const key = src.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-[wx]\d{3,4}\.webp$/i, ".webp");
     const t = text[key];
     if (!t) return tag;
     let out = tag;
@@ -42,7 +42,7 @@ export function withImageText(html: string, text: Record<string, ImageText>): st
 
 /** Image paths used inside stored HTML. */
 export function htmlImagePaths(html: string): string[] {
-  return [...String(html || "").matchAll(/<img\b[^>]*\ssrc=["']([^"']+)["']/gi)].map((m) => m[1].replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-w(200|400)\.webp$/i, ".webp"));
+  return [...String(html || "").matchAll(/<img\b[^>]*\ssrc=["']([^"']+)["']/gi)].map((m) => m[1].replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "").replace(/-[wx]\d{3,4}\.webp$/i, ".webp"));
 }
 
 function escRx(s: string) {

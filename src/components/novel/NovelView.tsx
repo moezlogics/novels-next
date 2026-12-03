@@ -3,7 +3,7 @@ import { getImageText, htmlImagePaths, withImageText, type CommentView, type Nov
 import { preconnect } from "react-dom";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { bookSchema, breadcrumb } from "@/lib/seo";
-import { cleanDescription, extractDriveId, mediaUrl, placeholderCover, thumbUrl } from "@/lib/utils";
+import { cleanDescription, coverSrcSet, extractDriveId, mediaUrl, placeholderCover, thumbUrl } from "@/lib/utils";
 import JsonLd from "../JsonLd";
 import Ico from "../Icons";
 import Comments from "./Comments";
@@ -17,7 +17,7 @@ function RelCard({ p }: { p: { id: number; title: string; slug: string; image: s
     <Link className="sp-rel-card" href={`/${p.slug}/`}>
       <span className="sp-rel-cover">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.image ? thumbUrl(p.image, 200) : placeholderCover(p.title)} alt={`${p.title} novel cover`} loading="lazy" decoding="async" width={120} height={150} />
+        <img src={p.image ? thumbUrl(p.image, 200) : placeholderCover(p.title)} srcSet={p.image ? coverSrcSet(p.image) : undefined} sizes="(min-width: 768px) 140px, 25vw" alt={`${p.title} novel cover`} loading="lazy" decoding="async" width={120} height={150} />
       </span>
       <span className="sp-rel-title">{p.title}</span>
     </Link>
@@ -68,7 +68,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
         <div className="sp-hero">
           <div className="sp-hero-img">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt={coverText?.alt || `${n.title} novel cover`} title={coverText?.title || undefined} fetchPriority="high" loading="eager" decoding="async" width={260} height={325} />
+            <img src={cover} srcSet={n.image ? coverSrcSet(n.image) : undefined} sizes="(min-width: 768px) 290px, (min-width: 501px) 200px, 145px" alt={coverText?.alt || `${n.title} novel cover`} title={coverText?.title || undefined} fetchPriority="high" loading="eager" decoding="async" width={260} height={325} />
             <SaveButton card={{ id: n.id, title: n.title, slug: n.slug, image: n.image, writer_name: n.writer?.name || "" }} />
             {showShop ? (
               <div className="sp-buy-now-wrap">

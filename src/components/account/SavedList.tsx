@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { unsaveNovel, useSaved } from "@/lib/savedStore";
-import { placeholderCover, thumbUrl } from "@/lib/utils";
+import { coverSrcSet, placeholderCover, thumbUrl } from "@/lib/utils";
 
 /** The reader's saved novels. A tap opens the novel's own page. */
 export default function SavedList() {
@@ -30,7 +30,7 @@ export default function SavedList() {
             <Link href={`/${p.slug}/`} className="saved-link">
               <span className="book-cover-wrapper">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="book-cover-img" src={p.image ? thumbUrl(p.image, 400) : placeholderCover(p.title)} alt={`${p.title} novel cover`} loading="lazy" decoding="async" width={300} height={375} />
+                <img className="book-cover-img" src={p.image ? thumbUrl(p.image, 400) : placeholderCover(p.title)} srcSet={p.image ? coverSrcSet(p.image) : undefined} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 46vw" alt={`${p.title} novel cover`} loading="lazy" decoding="async" width={300} height={375} />
               </span>
               <b>{p.title}</b>
               {p.writer_name ? <small>{p.writer_name}</small> : null}

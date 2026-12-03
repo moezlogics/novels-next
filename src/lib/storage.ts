@@ -28,7 +28,8 @@ export interface SavedImage {
 
 /**
  * Store an uploaded image the same way the PHP admin did:
- * {mediaId}-{uniq}-{seo-name}.webp + -w200 / -w400 variants, and a media row.
+ * {mediaId}-{uniq}-{seo-name}.webp + -x200 / -x400 / -x800 copies, and a media row.
+ * Quality is kept high (90 for the main file, 82 for the copies) so covers with text stay crisp.
  */
 export async function saveImage(file: File, opts: { dir?: "images" | "uploads/community"; alt?: string; prefix?: string; maxWidth?: number } = {}): Promise<SavedImage> {
   const dir = opts.dir || "images";
@@ -54,17 +55,17 @@ export async function saveImage(file: File, opts: { dir?: "images" | "uploads/co
     await fs.writeFile(path.join(outDir, `${stem}.svg`), buf);
   } else {
     const img = sharp(buf, { animated: false }).rotate();
-    const pipeline = opts.maxWidth ? img.resize({ width: opts.maxWidth, withoutEnlargement: true }) : img;
-    const out = await pipeline.webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    // very large camera photos are brought down to 2000px (still sharp, but not 8 MB)
+    const pipeline = img.resize({ width: opts.maxWidth || 2000, withoutEnlargement: true });
+    const out = await pipeline.webp({ quality: 90, smartSubsample: true }).toBuffer({ resolveWithObject: true });
     width = out.info.width;
     height = out.info.height;
     rel = `${dir}/${stem}.webp`;
     await fs.writeFile(path.join(outDir, `${stem}.webp`), out.data);
-    for (const w of [200, 400]) {
-      if (width > w) {
-        const v = await sharp(out.data).resize({ width: w }).webp({ quality: 74 }).toBuffer();
-        await fs.writeFile(path.join(outDir, `${stem}-w${w}.webp`), v);
-      }
+    for (const w of [200, 400, 800]) {
+      // picture already this small or smaller: the copy is the main file itself (never compressed twice)
+      const v = width <= w ? out.data : await sharp(out.data).resize({ width: w }).webp({ quality: 82, smartSubsample: true }).toBuffer();
+      await fs.writeFile(path.join(outDir, `${stem}-x${w}.webp`), v);
     }
   }
 
@@ -92,8 +93,7 @@ export async function deleteStoredFile(rel: string) {
   if (!abs) return;
   await fs.rm(abs, { force: true });
   if (/\.webp$/i.test(abs)) {
-    await fs.rm(abs.replace(/\.webp$/i, "-w200.webp"), { force: true });
-    await fs.rm(abs.replace(/\.webp$/i, "-w400.webp"), { force: true });
+    for (const v of ["-w200", "-w400", "-x200", "-x400", "-x800"]) await fs.rm(abs.replace(/\.webp$/i, `${v}.webp`), { force: true });
   }
 }
 
