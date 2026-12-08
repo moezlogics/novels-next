@@ -22,6 +22,8 @@ import { storageDir } from "./storage";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
 const MAX_FILE_BYTES = 250 * 1024 * 1024;
+/** Files bigger than this are not kept on our server; readers get Google's own download link. */
+export const PDF_CACHE_CAP = MAX_FILE_BYTES;
 const MAX_CACHE_BYTES = Math.max(256, parseInt(process.env.PDF_CACHE_MAX_MB || "1500", 10) || 1500) * 1024 * 1024;
 const CACHE_TTL_MS = 30 * 24 * 3600 * 1000;
 const MAX_CONCURRENT_WARMS = 3;
@@ -390,6 +392,22 @@ export function startPdfJob(raw: string, isWarm = false): PdfJob | null {
   })();
 
   return job;
+}
+
+/**
+ * Where a download stands: "cached" (on our server), "streaming" (Google is sending bytes),
+ * "waiting" (asked Google, no bytes yet), "failed", or "none". `start` begins fetching
+ * for a reader who pressed Download (not limited like background warming).
+ */
+export async function pdfPrepare(raw: string, start: boolean): Promise<{ state: "cached" | "streaming" | "waiting" | "failed" | "none"; written: number; total: number }> {
+  const id = cleanDriveId(raw);
+  const st = await cachedPdfStat(id);
+  if (st) return { state: "cached", written: st.size, total: st.size };
+  let job: PdfJob | undefined = jobs.get(id);
+  if (!job && start) job = startPdfJob(id, false) || undefined;
+  if (!job) return { state: "none", written: 0, total: 0 };
+  if (job.error) return { state: "failed", written: job.written, total: job.total };
+  return { state: job.written > 0 ? "streaming" : "waiting", written: job.written, total: job.total };
 }
 
 export async function warmPdf(raw: string): Promise<"cached" | "warming" | "busy" | "invalid"> {

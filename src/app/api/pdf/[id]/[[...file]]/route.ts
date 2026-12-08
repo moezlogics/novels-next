@@ -1,5 +1,5 @@
 import { col } from "@/lib/db";
-import { cachedPdfStat, cleanDriveId, fallbackDriveUrl, lookupPdfFilename, pdfSize, startPdfJob, tailPdfJob, warmPdf } from "@/lib/pdfCache";
+import { PDF_CACHE_CAP, cachedPdfStat, cleanDriveId, fallbackDriveUrl, lookupPdfFilename, pdfPrepare, pdfSize, startPdfJob, tailPdfJob, warmPdf, type PdfJob } from "@/lib/pdfCache";
 import { nodeStream } from "@/lib/serveFile";
 
 export const runtime = "nodejs";
@@ -56,6 +56,12 @@ export async function POST(req: Request, ctx: Ctx) {
   const id = cleanDriveId((await ctx.params).id);
   if (id.length < 10) return Response.json({ status: "invalid" }, { status: 400 });
   const url = new URL(req.url);
+  if (url.searchParams.has("prepare")) {
+    // too big for our cache: tell the page to use Google's own link
+    const saved = await (await col.posts()).findOne({ $or: [{ read_online_url: { $regex: id } }, { download_url: { $regex: id } }] }, { projection: { pdf_size: 1 } });
+    if ((saved?.pdf_size || 0) > PDF_CACHE_CAP) return Response.json({ state: "direct", url: fallbackDriveUrl(id) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await pdfPrepare(id, true), { headers: { "Cache-Control": "no-store" } });
+  }
   if (!url.searchParams.has("warm")) return Response.json({ error: "Unsupported" }, { status: 400 });
   const status = await warmPdf(id);
   return Response.json({ status }, { headers: { "Cache-Control": "no-store" } });
@@ -74,6 +80,8 @@ async function handleGetOrHead(req: Request, ctx: Ctx, isHead: boolean) {
     return Response.json({ size }, { headers: { "Cache-Control": "public, max-age=3600", "Cloudflare-CDN-Cache-Control": "public, max-age=3600" } });
   }
 
+  if (url.searchParams.has("status")) return Response.json(await pdfPrepare(id, false), { headers: { "Cache-Control": "no-store" } });
+
   if (url.searchParams.has("warm")) {
     const status = await warmPdf(id);
     return Response.json({ status }, { headers: { "Cache-Control": "no-store" } });
@@ -89,40 +97,54 @@ async function handleGetOrHead(req: Request, ctx: Ctx, isHead: boolean) {
     return new Response(null, { headers: { ...pdfHeaders(filename, "MISS"), "Content-Length": String(size) } });
   }
 
+  // Novels too big for our cache go straight to Google's own download link
+  const saved = await (await col.posts()).findOne({ $or: [{ read_online_url: { $regex: id } }, { download_url: { $regex: id } }] }, { projection: { pdf_size: 1 } });
+  if ((saved?.pdf_size || 0) > PDF_CACHE_CAP) return Response.redirect(fallbackDriveUrl(id), 302);
+
   const job = startPdfJob(id, false);
   if (!job) return Response.redirect(fallbackDriveUrl(id), 302);
 
-  const ok = await job.ready;
+  // Google needs 20–30 s before it sends the first byte of a big PDF. Waiting silently made
+  // readers think the button was broken, so we answer within 3 s: the browser shows the download
+  // straight away and fills it as the bytes arrive.
+  const quick = await Promise.race([job.ready, new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
   const doneStat = await cachedPdfStat(id);
   if (doneStat) return serveCached(req, doneStat, filename, false);
-  if (!ok) return Response.redirect(fallbackDriveUrl(id), 302);
+  if (quick === false) return Response.redirect(fallbackDriveUrl(id), 302);
 
-  const range = req.headers.get("range");
-  if (range && !/^bytes=0-\d*$/.test(range)) {
-    // Non-zero byte range while still downloading: wait briefly for file completion, else redirect
-    await Promise.race([
-      new Promise<void>((resolve) => {
-        if (job.done) return resolve();
-        job.emitter.once("done", resolve);
-      }),
-      new Promise<void>((resolve) => setTimeout(resolve, 20_000)),
-    ]);
-    const afterStat = await cachedPdfStat(id);
-    if (afterStat) return serveCached(req, afterStat, filename, false);
-    return Response.redirect(fallbackDriveUrl(id), 302);
-  }
+  // still arriving from Google: send the whole file (no byte ranges until it is saved)
+  const headers: Record<string, string> = { ...pdfHeaders(filename, "STREAM"), "Accept-Ranges": "none" };
+  if (quick === true && job.total > 0) headers["Content-Length"] = String(job.total);
+  return new Response(quick === true ? tailPdfJob(job) : afterReady(job, id), { headers });
+}
 
-  const headers = pdfHeaders(filename, "STREAM");
-  if (job.total > 0) headers["Content-Length"] = String(job.total);
-  if (range && job.total > 0) {
-    const r = parseRange(range, job.total);
-    if (r && r !== "invalid") {
-      headers["Content-Range"] = `bytes ${r.start}-${r.end}/${job.total}`;
-      headers["Content-Length"] = String(r.end - r.start + 1);
-      return new Response(tailPdfJob(job), { status: 206, headers });
-    }
-  }
-  return new Response(tailPdfJob(job), { headers });
+/** A stream that waits for Google's first bytes, then passes the file on. */
+function afterReady(job: PdfJob, id: string): ReadableStream<Uint8Array> {
+  let inner: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        if (!inner) {
+          const ok = await job.ready;
+          const st = await cachedPdfStat(id);
+          const src = st ? nodeStream(st.path, 0, st.size - 1) : ok ? tailPdfJob(job) : null;
+          if (!src) {
+            controller.error(new Error("Google Drive did not send the file"));
+            return;
+          }
+          inner = src.getReader();
+        }
+        const { done, value } = await inner.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch (e) {
+        controller.error(e);
+      }
+    },
+    cancel(reason) {
+      inner?.cancel(reason).catch(() => {});
+    },
+  });
 }
 
 export function GET(req: Request, ctx: Ctx) {

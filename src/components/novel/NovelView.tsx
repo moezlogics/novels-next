@@ -223,6 +223,9 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </section>
         ) : null}
 
+        {/* comments right after the related novels, so readers find them without scrolling the whole page */}
+        {s.comments_enabled !== false ? <Comments postId={n.id} comments={comments} /> : null}
+
         {n.description ? <div className="sp-content" dangerouslySetInnerHTML={{ __html: withImageText(cleanDescription(n.description), imgText) }} /> : null}
 
         <div className="sp-share">
@@ -312,7 +315,6 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </section>
         ) : null}
 
-        {s.comments_enabled !== false ? <Comments postId={n.id} comments={comments} /> : null}
       </div>
     </>
   );

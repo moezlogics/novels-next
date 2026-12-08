@@ -117,17 +117,13 @@ export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true 
 }
 
 export function DownloadButton({ pid, driveId, title, dl }: { pid: number; driveId: string; title: string; dl?: DlInfo }) {
-  const [state, setState] = useState<"" | "counting" | "downloading" | "error">("");
-  const [secs, setSecs] = useState(3);
-  const [totalSecs, setTotalSecs] = useState(3);
-  const [isCached, setIsCached] = useState(false);
+  const [state, setState] = useState<"" | "starting" | "started" | "error">("");
+  const [waited, setWaited] = useState(0);
+  const mb = dl?.size ? dl.size / 1048576 : 0;
 
-  const warm = () => {
-    void warmPdfCache(driveId).then((st) => {
-      if (st === "cached") setIsCached(true);
-    });
-  };
+  const warm = () => void warmPdfCache(driveId);
 
+  // get the file ready on our server while the reader looks at the page
   useEffect(() => {
     if (!canWarmPdf()) return;
     const evs = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
@@ -148,64 +144,51 @@ export function DownloadButton({ pid, driveId, title, dl }: { pid: number; drive
   }, [driveId]);
 
   useEffect(() => {
-    if (state === "counting") {
-      if (secs <= 0) {
-        setState("downloading");
-        return;
-      }
-      const t = setTimeout(() => setSecs((s) => s - 1), 1000);
+    if (state === "started") {
+      const t = setTimeout(() => setState(""), 15000);
       return () => clearTimeout(t);
     }
-    if (state === "downloading") {
-      const t = setTimeout(() => setState(""), 3500);
-      return () => clearTimeout(t);
-    }
-  }, [state, secs]);
+  }, [state]);
 
   const start = async () => {
-    if (state === "counting" || state === "downloading") return;
-    const waitSecs = isCached ? 3 : 5;
-    setTotalSecs(waitSecs);
-    setSecs(waitSecs);
-    setState("counting");
+    if (state === "starting") return;
+    setState("starting");
+    setWaited(0);
     fetch("/api/track/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pid, ev: "download" }), keepalive: true }).catch(() => {});
     try {
-      await downloadDrive({
-        driveId,
-        apiKey: dl?.apiKey,
-        size: dl?.size,
-        filename: pdfFilename(title, dl?.site || ""),
-      });
+      await downloadDrive({ driveId, apiKey: dl?.apiKey, size: dl?.size, filename: pdfFilename(title, dl?.site || ""), onWait: setWaited });
+      setState("started");
     } catch {
       setState("error");
     }
   };
 
-  const active = state === "counting" || state === "downloading";
-  const pct = state === "counting" ? Math.round(((totalSecs - secs + 1) / (totalSecs + 1)) * 100) : state === "downloading" ? 100 : 0;
-  const text =
-    state === "counting"
-      ? `Starting in ${secs}s…`
-      : state === "downloading"
-        ? "Downloading…"
-        : state === "error"
-          ? "Tap to try again"
-          : "Download Free";
+  const text = state === "starting" ? (waited >= 2 ? `Preparing file from Google… ${waited}s` : "Starting download…") : state === "started" ? "Download started ✓" : state === "error" ? "Tap to try again" : mb ? `Download Free (${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB)` : "Download Free";
 
   return (
-    <button
-      type="button"
-      className={`sp-btn sp-btn-dl${active ? " is-downloading" : ""}`}
-      style={{ "--download-progress": `${pct}%` } as React.CSSProperties}
-      onPointerEnter={warm}
-      onTouchStart={warm}
-      onFocus={warm}
-      onClick={start}
-      disabled={active}
-      aria-live="polite"
-    >
-      <Ico name="download" /> <span className="dl-text">{text}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        className={`sp-btn sp-btn-dl${state === "starting" ? " is-downloading" : ""}`}
+        onPointerEnter={warm}
+        onTouchStart={warm}
+        onFocus={warm}
+        onClick={start}
+        disabled={state === "starting"}
+        aria-live="polite"
+      >
+        <Ico name="download" /> <span className="dl-text">{text}</span>
+      </button>
+      {state === "starting" && waited >= 2 ? (
+        <p className="sp-dl-note" role="status">
+          Google takes up to 30 seconds to send big novels. Please wait, the download starts by itself.
+        </p>
+      ) : state === "started" ? (
+        <p className="sp-dl-note" role="status">
+          Your download has started. Check your phone&apos;s downloads (or the browser&apos;s download bar).
+        </p>
+      ) : null}
+    </>
   );
 }
 

@@ -57,6 +57,7 @@ export default function ReaderHost() {
           title={r.title}
           cover={r.cover}
           totalPages={r.totalPages}
+          size={r.items.length > 1 ? 0 : r.dl?.size || 0}
           visible={active === r.key}
           onClose={() => setActive((a) => (a === r.key ? null : a))}
           onDownload={(id) => {

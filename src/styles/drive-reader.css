@@ -91,3 +91,15 @@ body.reader-open .site-mobile-nav{display:none!important}
 .dr .dr-notes-page small{color:#94a3b8!important;font-weight:600}
 .dr .dr-notes textarea{width:100%;min-height:150px;max-height:45vh;resize:vertical;padding:12px;border-radius:12px;border:1.5px solid #475569;background:#0b1220;color:#f8fafc;font:inherit;font-size:16px;line-height:1.55}
 .dr .dr-notes textarea::placeholder{color:#64748b}
+
+/* loading note (does not cover the pages, taps go through) */
+.dr-loading{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 14px;border-radius:999px;background:rgba(17,24,39,.88);color:#f8fafc!important;font-size:.8rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#f59e0b;animation:drSpin .8s linear infinite}
+@keyframes drSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dr-spin{animation:none}}
+/* big novel: our own Download (Google's "too large" button may not work inside the reader) */
+.dr-bigbar{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(17,24,39,.92);color:#e5e7eb!important;font-size:.78rem;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.dr-bigbar span{flex:1;min-width:0}
+.dr .dr-bigbar-dl{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:9px;background:#f59e0b;color:#111827!important;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}
+.dr .dr-bigbar-x{flex:none;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#cbd5e1!important;cursor:pointer}
+.dr-focus .dr-bigbar{display:none}

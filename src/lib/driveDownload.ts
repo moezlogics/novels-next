@@ -43,14 +43,42 @@ export function warmPdfCache(driveId: string): Promise<"cached" | "warming" | "b
   return p;
 }
 
-export async function downloadDrive(opts: { driveId: string; apiKey?: string; filename?: string; size?: number; onProgress?: (p: DlProgress) => void }): Promise<"browser"> {
-  const filename = opts.filename || "Novel.pdf";
+function clickDownload(href: string, filename: string) {
   const a = document.createElement("a");
-  a.href = pdfDownloadPath(opts.driveId, filename);
+  a.href = href;
   a.download = filename;
   a.rel = "nofollow noopener";
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+/**
+ * Download a novel. Google needs 20–40 s before it sends the first byte of a big PDF, and the
+ * browser shows nothing during that time. So we first ask our server to fetch it and report
+ * back every second (`onWait(seconds)`); as soon as bytes are coming (or it is already saved)
+ * the browser download starts, and fills up straight away.
+ */
+export async function downloadDrive(opts: { driveId: string; apiKey?: string; filename?: string; size?: number; onProgress?: (p: DlProgress) => void; onWait?: (secs: number) => void }): Promise<"browser"> {
+  const filename = opts.filename || "Novel.pdf";
+  const href = pdfDownloadPath(opts.driveId, filename);
+  const api = `/api/pdf/${encodeURIComponent(opts.driveId)}/`;
+  type St = { state?: string; url?: string };
+  const ask = (q: string, method = "GET") =>
+    fetch(`${api}?${q}=1`, { method, cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<St>) : ({} as St)))
+      .catch(() => ({}) as St);
+  let st = await ask("prepare", "POST");
+  if (st.state === "direct" && st.url) {
+    window.location.href = st.url; // too big for our server: Google's own download
+    return "browser";
+  }
+  const t0 = Date.now();
+  while (st.state === "waiting" && Date.now() - t0 < 75000) {
+    opts.onWait?.(Math.round((Date.now() - t0) / 1000));
+    await new Promise((ok) => setTimeout(ok, 1000));
+    st = await ask("status");
+  }
+  clickDownload(href, filename);
   return "browser";
 }

@@ -160,15 +160,14 @@
     color: #475569 !important;
     border-color: #cbd5e1 !important;
 }
+/* "Starting download…": a soft shine moves across the button (no fake countdown) */
 .sp-btn-dl.is-downloading::after {
     content: '';
     position: absolute;
-    bottom: 0;
-    left: 0;
-    width: var(--download-progress, 0%);
-    height: 3px;
-    background-color: var(--theme-secondary);
-    transition: width 0.85s linear;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent);
+    transform: translateX(-100%);
+    animation: knDlShine 1.1s linear infinite;
 }
 
 /* â”€â”€ Specs Table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */

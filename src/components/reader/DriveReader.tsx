@@ -24,6 +24,8 @@ interface Props {
   title: string;
   cover: string;
   totalPages: number;
+  /** PDF size in bytes (0 = not known): big novels get a loading note and a Download bar */
+  size?: number;
   visible: boolean;
   onClose: () => void;
   onDownload?: (driveId: string) => void;
@@ -35,7 +37,7 @@ const THEMES: { k: ReaderPrefs["theme"]; label: string; cls: string; sw: string 
   { k: "dark", label: "Night", cls: "night", sw: "#111827" },
 ];
 
-export default function DriveReader({ pid, items, requested, title, cover, totalPages, visible, onClose, onDownload }: Props) {
+export default function DriveReader({ pid, items, requested, title, cover, totalPages, size = 0, visible, onClose, onDownload }: Props) {
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => getPrefs());
   const [nonce, setNonce] = useState(0);
   const [focus, setFocus] = useState(false);
@@ -47,6 +49,12 @@ export default function DriveReader({ pid, items, requested, title, cover, total
   const [notePage, setNotePage] = useState("");
   const [noteState, setNoteState] = useState<"" | "saving" | "saved" | "offline">("");
   const [toast, setToast] = useState("");
+  // Google's viewer shows a blank page while it prepares the file (big novels: up to ~30 s)
+  const [loadedNonce, setLoadedNonce] = useState(-1);
+  const [slow, setSlow] = useState(false);
+  const [bigBar, setBigBar] = useState(true);
+  const big = size > 25 * 1048576 || totalPages > 900;
+  const mb = size ? Math.round(size / 1048576) : 0;
   const panelOpen = useRef(false);
   panelOpen.current = sheet || notes;
   const noteTimer = useRef(0);
@@ -77,6 +85,13 @@ export default function DriveReader({ pid, items, requested, title, cover, total
       alive = false;
     };
   }, [visible, pid]);
+  useEffect(() => {
+    if (!visible) return;
+    setSlow(false);
+    const t = setTimeout(() => setSlow(true), 35000);
+    return () => clearTimeout(t);
+  }, [visible, nonce]);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6500);
@@ -198,10 +213,46 @@ export default function DriveReader({ pid, items, requested, title, cover, total
       <div className="dr-stage">
         {/* Google's official embed, exactly as on any site: fastest for every size of PDF */}
         {/* sandbox without "allow-popups": links inside the PDF cannot open new tabs or other sites */}
-        <iframe key={nonce} className="dr-frame" src={drivePreviewUrl(driveId)} title={title} allow="autoplay; fullscreen" sandbox="allow-scripts allow-same-origin" />
+        <iframe
+          key={nonce}
+          className="dr-frame"
+          src={drivePreviewUrl(driveId)}
+          title={title}
+          allow="autoplay; fullscreen"
+          sandbox="allow-scripts allow-same-origin allow-downloads"
+          onLoad={() => {
+            const n = nonce;
+            setTimeout(() => setLoadedNonce(n), big ? 6000 : 2500);
+          }}
+        />
         {/* covers Google's "open in new window" button, so readers stay on our site */}
         <div className="dr-shield" aria-hidden="true" />
         <div className="dr-dim" style={{ opacity: 1 - prefs.brightness }} />
+        {visible && loadedNonce !== nonce && !slow ? (
+          <div className="dr-loading" role="status" aria-live="polite">
+            <span className="dr-spin" aria-hidden="true" />
+            {big ? `Loading big novel${mb ? ` (${mb} MB)` : ""}… up to 30s` : "Loading pages…"}
+          </div>
+        ) : null}
+        {visible && big && bigBar && onDownload ? (
+          <div className="dr-bigbar">
+            <span>
+              Big novel{mb ? ` (${mb} MB)` : ""}. If Google says it can&apos;t show it, download it instead.
+            </span>
+            <button
+              className="dr-bigbar-dl"
+              onClick={() => {
+                onDownload(driveId);
+                setToast("Preparing your download… it starts by itself (big novels: up to 30 seconds).");
+              }}
+            >
+              <i className="fa-solid fa-download"></i> Download
+            </button>
+            <button className="dr-bigbar-x" onClick={() => setBigBar(false)} aria-label="Hide this note">
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        ) : null}
         <button className="dr-pill" onClick={() => setFocus(false)} aria-label="Show controls" title="Show controls">
           <i className="fa-solid fa-eye"></i>
         </button>
@@ -256,7 +307,14 @@ export default function DriveReader({ pid, items, requested, title, cover, total
             </div>
             <div className="dr-row">
               {onDownload ? (
-                <button className="dr-chip" onClick={() => onDownload(driveId)}>
+                <button
+                  className="dr-chip"
+                  onClick={() => {
+                    onDownload(driveId);
+                    setSheet(false);
+                    setToast("Preparing your download… it starts by itself in a few seconds.");
+                  }}
+                >
                   <i className="fa-solid fa-download"></i>
                   {multi ? `Download ${items[part]?.label}` : "Download PDF"}
                 </button>
