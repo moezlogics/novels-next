@@ -10,13 +10,21 @@ interface Hit {
   link: string;
   img: string;
 }
+interface WriterHit {
+  name: string;
+  link: string;
+  img: string;
+  count: number;
+}
 
 function useLiveSearch(q: string) {
   const [hits, setHits] = useState<Hit[] | null>(null);
+  const [writers, setWriters] = useState<WriterHit[]>([]);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     if (q.trim().length < 2) {
       setHits(null);
+      setWriters([]);
       setLoading(false);
       return;
     }
@@ -25,7 +33,10 @@ function useLiveSearch(q: string) {
     const t = setTimeout(() => {
       fetch(`/api/search/?q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal })
         .then((r) => r.json())
-        .then((d: Hit[]) => setHits(Array.isArray(d) ? d : []))
+        .then((d: { novels?: Hit[]; writers?: WriterHit[] }) => {
+          setHits(Array.isArray(d?.novels) ? d.novels : []);
+          setWriters(Array.isArray(d?.writers) ? d.writers : []);
+        })
         .catch(() => { })
         .finally(() => setLoading(false));
     }, 250);
@@ -34,7 +45,29 @@ function useLiveSearch(q: string) {
       ctrl.abort();
     };
   }, [q]);
-  return { hits, loading };
+  return { hits, writers, loading };
+}
+
+/** Writers found by a search: round icons in a row. */
+function WriterRow({ writers, onPick, size = 52 }: { writers: WriterHit[]; onPick?: () => void; size?: number }) {
+  if (!writers.length) return null;
+  return (
+    <div className="kn-sw">
+      <div className="kn-sw-h">Writers</div>
+      <div className="kn-sw-row">
+        {writers.map((w) => (
+          <Link key={w.link} href={w.link} className="kn-sw-item" onClick={onPick} style={{ width: size + 20 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={w.img} alt="" width={size} height={size} style={{ width: size, height: size }} loading="lazy" />
+            <b>{w.name}</b>
+            <small>
+              {w.count} {w.count === 1 ? "novel" : "novels"}
+            </small>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** Desktop: pill search with instant results dropdown (new) — Enter still goes to /search/. */
@@ -43,7 +76,7 @@ export function HeaderSearch() {
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState(false);
   const [active, setActive] = useState(-1);
-  const { hits, loading } = useLiveSearch(q);
+  const { hits, writers, loading } = useLiveSearch(q);
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -119,7 +152,9 @@ export function HeaderSearch() {
       {open ? (
         <div className="kn-search-drop" role="listbox">
           {loading && !hits ? <div className="kn-search-empty">Searching…</div> : null}
-          {hits && !hits.length ? <div className="kn-search-empty">No results found</div> : null}
+          {hits && !hits.length && !writers.length ? <div className="kn-search-empty">No results found</div> : null}
+          <WriterRow writers={writers} onPick={() => setFocus(false)} size={44} />
+          {writers.length && hits?.length ? <div className="kn-sw-h" style={{ padding: "6px 8px 2px" }}>Novels</div> : null}
           {hits?.map((h, i) => (
             <Link key={h.link} href={h.link} className={`kn-search-item${i === active ? " is-active" : ""}`} onClick={() => setFocus(false)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -130,7 +165,7 @@ export function HeaderSearch() {
               </span>
             </Link>
           ))}
-          {hits && hits.length ? (
+          {(hits && hits.length) || writers.length ? (
             <Link href={`/search/?search=${encodeURIComponent(q.trim())}`} className="kn-search-item" style={{ justifyContent: "center", fontSize: ".8rem", fontWeight: 600, color: "var(--theme-secondary)" }} onClick={() => setFocus(false)}>
               See all results →
             </Link>
@@ -143,9 +178,18 @@ export function HeaderSearch() {
 
 /** Mobile: fullscreen glass search with a 3-column cover grid (same as PHP). */
 export function MobileSearchButton() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const { hits, loading } = useLiveSearch(q);
+  const { hits, writers, loading } = useLiveSearch(q);
+  // the overlay closes after navigating (closing first would cancel the form submit on phones)
+  const goSearch = () => {
+    const term = q.trim();
+    if (!term) return;
+    input.current?.blur();
+    router.push(`/search/?search=${encodeURIComponent(term)}`);
+    setTimeout(() => setOpen(false), 60);
+  };
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -177,14 +221,24 @@ export function MobileSearchButton() {
             <button type="button" aria-label="Close search" onClick={() => setOpen(false)} style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: "#475569", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%" }}>
               <i className="fa-solid fa-arrow-left" style={{ fontSize: 17 }}></i>
             </button>
-            <form action="/search/" method="GET" style={{ flex: 1, display: "flex", alignItems: "center" }} onSubmit={() => setOpen(false)}>
+            <form
+              action="/search/"
+              method="GET"
+              role="search"
+              style={{ flex: 1, display: "flex", alignItems: "center" }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                goSearch();
+              }}
+            >
               <div style={{ position: "relative", width: "100%", display: "flex", alignItems: "center" }}>
                 <i className="fa-solid fa-magnifying-glass" style={{ position: "absolute", left: 13, color: "#94a3b8", fontSize: 13, pointerEvents: "none" }} aria-hidden="true"></i>
                 <input
                   ref={input}
-                  type="text"
+                  type="search"
+                  enterKeyHint="search"
                   name="search"
-                  placeholder="Search novels, authors..."
+                  placeholder="Search novels, writers..."
                   aria-label="Search novels"
                   autoComplete="off"
                   value={q}
@@ -202,16 +256,17 @@ export function MobileSearchButton() {
           {q.trim().length < 2 ? (
             <div style={{ padding: "28px 16px 0", color: "#94a3b8", fontSize: "0.82rem", textAlign: "center" }}>
               <i className="fa-solid fa-magnifying-glass" style={{ fontSize: "2rem", color: "#e2e8f0", display: "block", margin: "0 auto 10px" }}></i>
-              Type to search novels or authors
+              Type to search novels or writers
             </div>
           ) : null}
+          {q.trim().length >= 2 ? <WriterRow writers={writers} onPick={() => setOpen(false)} /> : null}
             <div style={{ padding: "12px 10px 80px", display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: "12px 8px" }}>
               {loading && !hits ? (
                 <div style={{ gridColumn: "1/-1", textAlign: "center", padding: "24px 0", color: "#94a3b8", fontSize: "0.85rem" }}>
                   <i className="fa-solid fa-spinner fa-spin"></i> Searching...
                 </div>
               ) : null}
-              {hits && !hits.length ? (
+              {hits && !hits.length && !writers.length ? (
                 <div style={{ gridColumn: "1/-1", textAlign: "center", padding: "32px 0", color: "#94a3b8", fontSize: "0.85rem" }}>
                   <i className="fa-solid fa-book-open" style={{ fontSize: "1.8rem", color: "#e2e8f0", display: "block", margin: "0 auto 10px" }}></i>No results found
                 </div>
@@ -226,6 +281,11 @@ export function MobileSearchButton() {
                   <p style={{ fontSize: "0.65rem", color: "#64748b", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{h.writer_name}</p>
                 </Link>
               ))}
+              {hits && (hits.length || writers.length) ? (
+                <button type="button" className="kn-sw-all" onClick={goSearch}>
+                  See all results for “{q.trim()}”
+                </button>
+              ) : null}
             </div>
           </div>
       ) : null}

@@ -120,3 +120,7 @@
 /* arrows sit on a white fade, so they stay visible over the icons */
 .cat-nav-fade-left{background:linear-gradient(90deg,#fff 45%,rgba(255,255,255,0))}
 .cat-nav-fade-right{background:linear-gradient(270deg,#fff 45%,rgba(255,255,255,0))}
+
+/* search results: writers row */
+.search-writers{padding-top:14px}
+.search-sec-h{font-size:.95rem;font-weight:800;color:#1e293b;margin:0 0 8px}

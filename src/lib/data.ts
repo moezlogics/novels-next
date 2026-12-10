@@ -1,4 +1,5 @@
 import "server-only";
+import { searchNovels, searchWriters, type WriterHit } from "./search";
 import { unstable_cache } from "next/cache";
 import { col } from "./db";
 import { extractDriveId } from "./utils";
@@ -359,12 +360,15 @@ function archiveQuery(f: ArchiveFilter) {
 export const getArchive = unstable_cache(
   async (f: ArchiveFilter, page: number = 1, limit: number = 12) => {
     const posts = await col.posts();
-    let q = archiveQuery(f);
+    const q = archiveQuery(f);
     if (f.search) {
-      const rx = new RegExp(escRx(f.search.trim()), "i");
-      // title / description / writer name (same as PHP LIKE search)
-      const writers = await (await col.writers()).find({ name: rx }, { projection: { _id: 1 } }).toArray();
-      q = { ...q, $or: [{ title: rx }, { description: rx }, ...(writers.length ? [{ writer_id: { $in: writers.map((w) => w._id) } }] : [])] };
+      // smart search: best match first (name, then writer, then description), spelling mistakes allowed
+      const ranked = await searchNovels(f.search);
+      const ids = ranked.slice((page - 1) * limit, page * limit).map((r) => r.id);
+      const rows = ids.length ? await posts.find({ _id: { $in: ids }, status: "active" }, { projection: CARD_PROJ }).toArray() : [];
+      const byId = new Map(rows.map((r) => [r._id, r]));
+      const ordered = ids.map((id) => byId.get(id)).filter((r): r is (typeof rows)[number] => !!r);
+      return { total: ranked.length, totalPages: Math.ceil(ranked.length / limit), items: await toCards(ordered) };
     }
     const [total, rows] = await Promise.all([
       posts.countDocuments(q),
@@ -372,22 +376,18 @@ export const getArchive = unstable_cache(
     ]);
     return { total, totalPages: Math.ceil(total / limit), items: await toCards(rows) };
   },
-  ["archive-v1"],
+  ["archive-v2"],
   TAGS,
 );
 
-/** Live search (header) — title or writer name, newest first. */
-export async function liveSearch(q: string, limit = 12): Promise<PostCard[]> {
-  const term = q.trim();
-  if (term.length < 2) return [];
-  const rx = new RegExp(escRx(term), "i");
-  const writers = await (await col.writers()).find({ name: rx }, { projection: { _id: 1 } }).toArray();
-  const rows = await (await col.posts())
-    .find({ status: "active", $or: [{ title: rx }, ...(writers.length ? [{ writer_id: { $in: writers.map((w) => w._id) } }] : [])] }, { projection: CARD_PROJ })
-    .sort({ _id: -1 })
-    .limit(limit)
-    .toArray();
-  return toCards(rows);
+/** Live search (header): best-matching novels and writers. */
+export async function liveSearch(q: string, limit = 12): Promise<{ novels: PostCard[]; writers: WriterHit[] }> {
+  if (q.trim().length < 2) return { novels: [], writers: [] };
+  const [ranked, writers] = await Promise.all([searchNovels(q), searchWriters(q, 6)]);
+  const ids = ranked.slice(0, limit).map((r) => r.id);
+  const rows = ids.length ? await (await col.posts()).find({ _id: { $in: ids }, status: "active" }, { projection: CARD_PROJ }).toArray() : [];
+  const byId = new Map(rows.map((r) => [r._id, r]));
+  return { novels: await toCards(ids.map((id) => byId.get(id)).filter((r): r is (typeof rows)[number] => !!r)), writers };
 }
 
 export const getCategoriesWithCounts = unstable_cache(

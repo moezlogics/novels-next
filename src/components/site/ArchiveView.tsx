@@ -1,6 +1,7 @@
 import "@/styles/carousel.css";
 import { getArchive, getCarouselCategories, getCarouselWriters, getCategory, getWriter } from "@/lib/data";
 import RoundCarousel from "./RoundCarousel";
+import { searchWriters } from "@/lib/search";
 import { breadcrumb } from "@/lib/seo";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { stripTags } from "@/lib/utils";
@@ -54,7 +55,11 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
     filter.search = search || "";
   }
 
-  const [{ items, totalPages, total }, rail] = await Promise.all([getArchive(filter, page, 12), kind === "writer" ? getCarouselWriters() : kind === "category" ? getCarouselCategories() : Promise.resolve([])]);
+  const [{ items, totalPages, total }, rail, foundWriters] = await Promise.all([
+    getArchive(filter, page, 12),
+    kind === "writer" ? getCarouselWriters() : kind === "category" ? getCarouselCategories() : Promise.resolve([]),
+    kind === "search" && page === 1 ? searchWriters(filter.search || "", 8) : Promise.resolve([]),
+  ]);
   const query = new URLSearchParams();
   if (filter.categoryId) query.set("category", String(filter.categoryId));
   if (filter.writerId) query.set("writer", String(filter.writerId));
@@ -88,8 +93,15 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
         </div>
       </div>
 
+      {foundWriters.length ? (
+        <section className="global-container search-writers" aria-label="Writers">
+          <h2 className="search-sec-h">Writers</h2>
+          <RoundCarousel items={foundWriters.map((w) => ({ id: w.id, name: w.name, slug: w.slug, image: w.image }))} label="Writers found" />
+        </section>
+      ) : null}
+
       <div className="global-container py-10">
-        <h2 className="sr-only">{heading} novels</h2>
+        {kind === "search" && foundWriters.length && items.length ? <h2 className="search-sec-h">Novels</h2> : <h2 className="sr-only">{heading} novels</h2>}
         <div id="posts-container" className="kn-novel-grid">
           {items.length ? (
             items.map((p, i) => <BookCard key={p.id} post={p} coverClass="mb-4" small={false} eager={i < 3} />)
