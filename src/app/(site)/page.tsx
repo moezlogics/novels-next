@@ -1,3 +1,4 @@
+import { normalizeHeadings } from "@/lib/utils";
 import "@/styles/index.css";
 import "@/styles/carousel.css";
 import type { Metadata } from "next";
@@ -135,7 +136,7 @@ export default async function HomePage() {
                     {s.homepage_content || s.homepage_content_title ? (
                       <section className="home-bottom-content mt-8 md:mt-10 pt-6 border-t border-slate-200" aria-label="Homepage content">
                         {s.homepage_content_title ? <h2 className="font-headline-sm text-headline-sm font-bold text-slate-800 dark:text-white mb-3">{s.homepage_content_title}</h2> : null}
-                        {s.homepage_content ? <div className="static-prose" dangerouslySetInnerHTML={{ __html: s.homepage_content }} /> : null}
+                        {s.homepage_content ? <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.homepage_content) }} /> : null}
                       </section>
                     ) : null}
                   </div>

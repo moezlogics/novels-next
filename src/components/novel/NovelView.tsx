@@ -3,7 +3,7 @@ import { getImageText, htmlImagePaths, withImageText, type CommentView, type Nov
 import { preconnect } from "react-dom";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { bookSchema, breadcrumb } from "@/lib/seo";
-import { cleanDescription, coverSrcSet, extractDriveId, mediaUrl, outsideLink, placeholderCover, thumbUrl } from "@/lib/utils";
+import { cleanDescription, coverSrcSet, extractDriveId, mediaUrl, normalizeHeadings, outsideLink, placeholderCover, thumbUrl } from "@/lib/utils";
 import JsonLd from "../JsonLd";
 import Ico from "../Icons";
 import Comments from "./Comments";
@@ -247,7 +247,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
         {/* comments right after the related novels, so readers find them without scrolling the whole page */}
         {s.comments_enabled !== false ? <Comments postId={n.id} comments={comments} /> : null}
 
-        {n.description ? <div className="sp-content" dangerouslySetInnerHTML={{ __html: withImageText(cleanDescription(n.description), imgText) }} /> : null}
+        {n.description ? <div className="sp-content kn-prose" dangerouslySetInnerHTML={{ __html: withImageText(normalizeHeadings(cleanDescription(n.description)), imgText) }} /> : null}
 
         <div className="sp-share">
           <span className="sp-share-label">Share:</span>

@@ -1,3 +1,4 @@
+import { normalizeHeadings } from "@/lib/utils";
 import JsonLd from "../JsonLd";
 import { breadcrumb } from "@/lib/seo";
 import { siteUrl } from "@/lib/settings";
@@ -17,7 +18,7 @@ export default function CustomPageView({ page }: { page: { title: string; slug: 
       </div>
       <div className="global-container py-12">
         <div className="p-1 md:p-3">
-          <div className="prose prose-slate max-w-none article-content" dangerouslySetInnerHTML={{ __html: page.content }} />
+          <div className="kn-prose max-w-none article-content" dangerouslySetInnerHTML={{ __html: normalizeHeadings(page.content) }} />
         </div>
       </div>
     </>

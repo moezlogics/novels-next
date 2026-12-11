@@ -1,3 +1,4 @@
+import { normalizeHeadings } from "@/lib/utils";
 import type { Metadata } from "next";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { breadcrumb, buildMeta } from "@/lib/seo";
@@ -82,7 +83,7 @@ export default async function ContactPage() {
         </div>
         {s.contact_page_content?.trim() ? (
           <div className="static-card static-card--wide contact-extra">
-            <div className="static-prose" dangerouslySetInnerHTML={{ __html: s.contact_page_content }} />
+            <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.contact_page_content) }} />
           </div>
         ) : null}
       </section>

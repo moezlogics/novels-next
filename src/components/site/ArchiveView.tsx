@@ -118,7 +118,7 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
       {bottom && page === 1 ? (
         <div className="border-t border-slate-100 bg-slate-50/50 py-12 mb-6" data-slug={slug}>
           <div className="global-container">
-            <div className="prose prose-slate max-w-none text-slate-600 text-sm md:text-base leading-relaxed bg-white rounded-md p-6 md:p-8 border border-slate-100 shadow-sm" dangerouslySetInnerHTML={{ __html: normalizeHeadings(bottom) }} />
+            <div className="kn-prose max-w-none text-[0.95rem] md:text-base bg-white rounded-md p-6 md:p-8 border border-slate-100 shadow-sm" dangerouslySetInnerHTML={{ __html: normalizeHeadings(bottom) }} />
           </div>
         </div>
       ) : null}

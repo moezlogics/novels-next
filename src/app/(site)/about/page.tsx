@@ -1,3 +1,4 @@
+import { normalizeHeadings } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSettings, siteUrl } from "@/lib/settings";
@@ -31,7 +32,7 @@ export default async function AboutPage() {
       <section className="global-container static-body">
         <div className="static-card static-card--wide">
           {s.about_page_content?.trim() ? (
-            <div className="static-prose" dangerouslySetInnerHTML={{ __html: s.about_page_content }} />
+            <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.about_page_content) }} />
           ) : (
             <div className="static-prose">
               <h2>Our Mission</h2>

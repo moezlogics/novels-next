@@ -191,7 +191,7 @@ export default async function ProductPage({ params }: Props) {
                   {p.description}
                 </div>
               ) : (
-                <div className="sp-details-desc sp-content" style={{ marginTop: 16 }} dangerouslySetInnerHTML={{ __html: p.description }} />
+                <div className="sp-details-desc sp-content kn-prose" style={{ marginTop: 16 }} dangerouslySetInnerHTML={{ __html: p.description }} />
               )
             ) : null}
           </div>

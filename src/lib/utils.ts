@@ -148,6 +148,13 @@ export function cleanDescription(html: string): string {
  */
 export function normalizeHeadings(html: string): string {
   let s = String(html || "")
+    // **bold** written as text
+    .replace(/\*\*([^*<>\n]{1,200}?)\*\*/g, "<strong>$1</strong>")
+    // a paragraph made of "- item" / "• item" / "* item" lines → a bullet list
+    .replace(/<p([^>]*)>((?:\s*(?:[-•*]\s+)[^<]*?(?:<br\s*\/?>|(?=<\/p>)))+)\s*<\/p>/gi, (_m, _a, body: string) => {
+      const items = body.split(/<br\s*\/?>/i).map((x) => x.replace(/^\s*[-•*]\s+/, "").trim()).filter(Boolean);
+      return items.length ? `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : _m;
+    })
     // a paragraph / line that starts with ## or ###
     .replace(/<p([^>]*)>\s*(#{2,6})\s+([\s\S]*?)<\/p>/gi, (_m, _a, h: string, t: string) => `<h${Math.min(6, h.length)}>${t.trim()}</h${Math.min(6, h.length)}>`)
     .replace(/(^|\n|<br\s*\/?>)\s*(#{2,6})\s+([^\n<]+)/gi, (_m, pre: string, h: string, t: string) => `${pre.startsWith("<br") ? "" : pre}<h${Math.min(6, h.length)}>${t.trim()}</h${Math.min(6, h.length)}>`)
