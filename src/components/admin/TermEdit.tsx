@@ -12,7 +12,7 @@ export default async function TermEdit({
   err,
 }: {
   kind: "categories" | "writers" | "series";
-  term: { id: number; name: string; slug: string; description?: string; short_bio?: string; image?: string; meta_title?: string; meta_description?: string };
+  term: { id: number; name: string; slug: string; h1?: string; description?: string; short_bio?: string; image?: string; meta_title?: string; meta_description?: string };
   ok?: string;
   err?: string;
 }) {
@@ -36,7 +36,7 @@ export default async function TermEdit({
             <div className="a-card">
               <div className="a-grid a-g2">
                 <div className="a-field">
-                  <label>Name</label>
+                  <label>{kind === "categories" ? "Category name (under the round icon, menus)" : "Name"}</label>
                   <input type="text" name="name" defaultValue={term.name} required />
                 </div>
                 <div className="a-field">
@@ -44,6 +44,13 @@ export default async function TermEdit({
                   <input type="text" name="slug" defaultValue={term.slug} />
                 </div>
               </div>
+              {kind === "categories" ? (
+                <div className="a-field">
+                  <label>Page heading (H1)</label>
+                  <input type="text" name="h1" defaultValue={term.h1 || ""} maxLength={160} placeholder={`e.g. ${term.name} Urdu Novels – Read Online & Download PDF`} />
+                  <small>The big title at the top of the category page. Leave empty to use the category name. The browser/Google title is the Meta title below.</small>
+                </div>
+              ) : null}
               {kind === "writers" ? (
                 <div className="a-field">
                   <label>Short bio (shown on novel pages)</label>

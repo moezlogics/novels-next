@@ -5,6 +5,7 @@ import { back, bool, bustSite, imageFrom, int, requireAdmin, str } from "@/lib/a
 import { pdfSize } from "@/lib/pdfCache";
 import { extractDriveId, slugify } from "@/lib/utils";
 import { slugMoved } from "@/lib/redirects";
+import { queueFacts } from "@/lib/entityFacts";
 import type { Episode } from "@/lib/types";
 
 async function uniquePostSlug(base: string, exclude?: number) {
@@ -146,6 +147,7 @@ export async function savePost(fd: FormData) {
     newId = await nextId("posts");
     await posts.insertOne({ _id: newId, ...doc, pdf_size, views: 0, reads: 0, downloads: 0, ...(firstLive ? { first_live_at: firstLive } : {}) });
   }
+  if (newId) queueFacts("novel", newId); // characters, setting… for the novel's schema.org data (background)
   bustSite();
   const warn = drive && !pdf_size ? " — but the Drive file is not reachable. Check that it is shared as 'Anyone with the link'." : "";
   back(`/newlogin/posts/edit/${newId}/`, (existing ? "Novel updated ✓" : "Novel published ✓") + warn, warn ? "err" : "ok");

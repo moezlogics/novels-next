@@ -3,6 +3,7 @@ import { col, nextId } from "@/lib/db";
 import { back, bustSite, imageFrom, int, requireAdmin, str } from "@/lib/admin";
 import { slugify } from "@/lib/utils";
 import { slugMoved } from "@/lib/redirects";
+import { queueFacts } from "@/lib/entityFacts";
 
 type Kind = "categories" | "writers" | "series";
 const PATH: Record<Kind, string> = { categories: "/newlogin/categories/", writers: "/newlogin/writers/", series: "/newlogin/series/" };
@@ -52,7 +53,7 @@ export async function saveTerm(fd: FormData) {
   if (kind === "categories") {
     await (await col.categories()).updateOne(
       { _id: id },
-      { $set: { name, slug, description: str(fd, "description"), image: await imageFrom(fd, "image", name), meta_title: str(fd, "meta_title", 255), meta_description: str(fd, "meta_description", 500) } },
+      { $set: { name, h1: str(fd, "h1", 160), slug, description: str(fd, "description"), image: await imageFrom(fd, "image", name), meta_title: str(fd, "meta_title", 255), meta_description: str(fd, "meta_description", 500) } },
     );
   } else if (kind === "writers") {
     await (await col.writers()).updateOne(
@@ -63,6 +64,8 @@ export async function saveTerm(fd: FormData) {
     await (await col.series()).updateOne({ _id: id }, { $set: { name, slug } });
   }
   if (before && before.slug !== slug) await slugMoved(before.slug, `/${slug}/`);
+  // writer bio changed: read its facts for the writer's schema.org data (background)
+  if (kind === "writers") queueFacts("writer", id);
   bustSite();
   back(edit, before && before.slug !== slug ? "Saved ✓ — the old link now redirects to the new one" : "Saved ✓");
 }

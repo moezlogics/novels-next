@@ -194,6 +194,8 @@ export interface NovelDetail {
   series: { name: string; slug: string } | null;
   season_number: number | null;
   seasons: { id: number; title: string; slug: string; season_number: number | null }[];
+  stats: { views: number; reads: number; downloads: number };
+  facts: Record<string, unknown>;
   related: PostCard[];
   relatedWriter: PostCard[];
   relatedCategory: PostCard[];
@@ -261,6 +263,8 @@ export const getNovel = unstable_cache(
       updated_at: new Date(p.updated_at || p.posted_date).toISOString(),
       meta_title: p.meta_title || "",
       meta_description: p.meta_description || "",
+      stats: { views: p.views || 0, reads: p.reads || 0, downloads: p.downloads || 0 },
+      facts: (p.facts?.data || {}) as Record<string, unknown>,
       writer: writer ? { id: writer._id, name: writer.name, slug: writer.slug, short_bio: writer.short_bio || "", profile_pic: writer.profile_pic || "" } : null,
       category: primary ? { id: primary._id, name: primary.name, slug: primary.slug } : null,
       categories,
@@ -273,7 +277,7 @@ export const getNovel = unstable_cache(
       product: product ? { slug: product.slug, price: product.price, sale_price: product.sale_price ?? null, stock: product.stock } : null,
     };
   },
-  ["novel-v1"],
+  ["novel-v1-s2"],
   TAGS,
 );
 
@@ -327,9 +331,30 @@ export function getComments(postId: number): Promise<CommentView[]> {
 export const getCategory = unstable_cache(
   async (id: number) => {
     const c = await (await col.categories()).findOne({ _id: id });
-    return c ? { id: c._id, name: c.name, slug: c.slug, description: c.description || "", image: c.image || "", meta_title: c.meta_title || "", meta_description: c.meta_description || "" } : null;
+    return c ? { id: c._id, name: c.name, h1: c.h1 || "", slug: c.slug, description: c.description || "", image: c.image || "", meta_title: c.meta_title || "", meta_description: c.meta_description || "" } : null;
   },
-  ["category-v1"],
+  ["category-v2"],
+  TAGS,
+);
+
+/** Categories a writer's novels are in (most used first) and the dates of the first/last novel. */
+export const getWriterGenres = unstable_cache(
+  async (writerId: number) => {
+    const posts = await (await col.posts()).find({ status: "active", writer_id: writerId }, { projection: { category_ids: 1, posted_date: 1, updated_at: 1 } }).toArray();
+    const count = new Map<number, number>();
+    for (const p of posts) for (const c of p.category_ids || []) count.set(c, (count.get(c) || 0) + 1);
+    const ids = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 10);
+    const cats = ids.length ? await (await col.categories()).find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray() : [];
+    const byId = new Map(cats.map((c) => [c._id, c.name]));
+    const dates = posts.map((p) => new Date(p.posted_date).getTime()).filter((t) => !Number.isNaN(t));
+    const mod = posts.map((p) => new Date(p.updated_at || p.posted_date).getTime()).filter((t) => !Number.isNaN(t));
+    return {
+      names: ids.map((id) => byId.get(id)).filter(Boolean) as string[],
+      first: dates.length ? new Date(Math.min(...dates)).toISOString() : undefined,
+      last: mod.length ? new Date(Math.max(...mod)).toISOString() : undefined,
+    };
+  },
+  ["writer-genres-v1"],
   TAGS,
 );
 
@@ -337,10 +362,10 @@ export const getWriter = unstable_cache(
   async (id: number) => {
     const w = await (await col.writers()).findOne({ _id: id });
     return w
-      ? { id: w._id, name: w.name, slug: w.slug, bio: w.bio || "", short_bio: w.short_bio || "", profile_pic: w.profile_pic || "", meta_title: w.meta_title || "", meta_description: w.meta_description || "" }
+      ? { id: w._id, name: w.name, slug: w.slug, bio: w.bio || "", short_bio: w.short_bio || "", profile_pic: w.profile_pic || "", meta_title: w.meta_title || "", meta_description: w.meta_description || "", facts: (w.facts?.data || {}) as Record<string, unknown> }
       : null;
   },
-  ["writer-v1"],
+  ["writer-v2"],
   TAGS,
 );
 

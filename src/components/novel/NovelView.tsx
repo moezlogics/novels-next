@@ -48,7 +48,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
 
   return (
     <>
-      <JsonLd data={bookSchema(base, { ...n, writer: n.writer }, coverText)} />
+      <JsonLd data={bookSchema(base, { ...n, writer: n.writer, facts: n.facts, episodes: n.episodes }, coverText)} />
       <JsonLd data={breadcrumb(base, [...(n.category ? [{ name: n.category.name, path: `/${n.category.slug}/` }] : []), { name: n.title, path: `/${n.slug}/` }])} />
       {hasSeries ? (
         <JsonLd

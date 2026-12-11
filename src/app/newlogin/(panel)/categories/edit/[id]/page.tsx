@@ -10,5 +10,5 @@ export default async function EditCategory({ params, searchParams }: { params: P
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const c = await (await col.categories()).findOne({ _id: parseInt(id, 10) });
   if (!c) notFound();
-  return <TermEdit kind="categories" term={{ id: c._id, name: c.name, slug: c.slug, description: c.description, image: c.image, meta_title: c.meta_title, meta_description: c.meta_description }} {...sp} />;
+  return <TermEdit kind="categories" term={{ id: c._id, name: c.name, slug: c.slug, h1: c.h1 || "", description: c.description, image: c.image, meta_title: c.meta_title, meta_description: c.meta_description }} {...sp} />;
 }

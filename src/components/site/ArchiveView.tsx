@@ -1,10 +1,9 @@
 import "@/styles/carousel.css";
-import { getArchive, getCarouselCategories, getCarouselWriters, getCategory, getWriter } from "@/lib/data";
+import { getArchive, getCarouselCategories, getCarouselWriters, getCategory, getImageText, getWriter, getWriterGenres } from "@/lib/data";
 import RoundCarousel from "./RoundCarousel";
 import { searchWriters } from "@/lib/search";
-import { breadcrumb } from "@/lib/seo";
+import { categorySchemas, writerSchemas } from "@/lib/seo";
 import { getSettings, siteUrl } from "@/lib/settings";
-import { stripTags } from "@/lib/utils";
 import JsonLd from "../JsonLd";
 import BookCard from "./BookCard";
 import LoadMore from "./LoadMore";
@@ -18,39 +17,20 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
   let schema: unknown[] = [];
   const filter: { categoryId?: number; writerId?: number; search?: string } = {};
 
+  let cat: Awaited<ReturnType<typeof getCategory>> = null;
+  let writer: Awaited<ReturnType<typeof getWriter>> = null;
   if (kind === "category" && id) {
-    const c = (await getCategory(id))!;
-    heading = c.name;
-    bottom = c.description;
-    slug = c.slug;
+    cat = (await getCategory(id))!;
+    heading = cat.h1 || cat.name;
+    bottom = cat.description;
+    slug = cat.slug;
     filter.categoryId = id;
-    const url = `${base}/${c.slug}/`;
-    schema = [
-      { "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${url}#collectionpage`, url, name: `${c.name} Novels - ${s.site_name}`, description: stripTags(c.description) || `Explore novels in ${c.name}`, isPartOf: { "@id": `${base}/#website` }, inLanguage: "en" },
-      breadcrumb(base, [{ name: c.name, path: `/${c.slug}/` }]),
-    ];
   } else if (kind === "writer" && id) {
-    const w = (await getWriter(id))!;
-    heading = w.name;
-    bottom = w.bio;
-    slug = w.slug;
+    writer = (await getWriter(id))!;
+    heading = writer.name;
+    bottom = writer.bio;
+    slug = writer.slug;
     filter.writerId = id;
-    const url = `${base}/${w.slug}/`;
-    const desc = stripTags(w.bio).slice(0, 250);
-    schema = [
-      {
-        "@context": "https://schema.org",
-        "@type": "ProfilePage",
-        "@id": `${url}#profilepage`,
-        url,
-        name: `${w.name} - Novels`,
-        description: desc,
-        mainEntity: { "@type": "Person", "@id": `${url}/#author`, name: w.name, description: desc, url, worksFor: { "@id": `${base}/#organization` } },
-        isPartOf: { "@id": `${base}/#website` },
-        inLanguage: "en",
-      },
-      breadcrumb(base, [{ name: w.name, path: `/${w.slug}/` }]),
-    ];
   } else {
     filter.search = search || "";
   }
@@ -60,6 +40,14 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
     kind === "writer" ? getCarouselWriters() : kind === "category" ? getCarouselCategories() : Promise.resolve([]),
     kind === "search" && page === 1 ? searchWriters(filter.search || "", 8) : Promise.resolve([]),
   ]);
+  // schema.org for this page (built from the page's own content)
+  if (cat) {
+    const it = cat.image ? (await getImageText([cat.image]))[cat.image] : null;
+    schema = categorySchemas(base, s, { name: cat.name, heading: cat.h1 || "", slug: cat.slug, description: cat.description, image: cat.image }, { novels: items, total, imageText: it });
+  } else if (writer) {
+    const [it, genres] = await Promise.all([writer.profile_pic ? getImageText([writer.profile_pic]) : Promise.resolve({} as Awaited<ReturnType<typeof getImageText>>), getWriterGenres(writer.id)]);
+    schema = writerSchemas(base, s, { ...writer, facts: writer.facts as Parameters<typeof writerSchemas>[2]["facts"] }, { novels: items, total, genres: genres.names, created: genres.first, modified: genres.last, imageText: writer.profile_pic ? it[writer.profile_pic] : null });
+  }
   const query = new URLSearchParams();
   if (filter.categoryId) query.set("category", String(filter.categoryId));
   if (filter.writerId) query.set("writer", String(filter.writerId));

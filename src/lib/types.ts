@@ -8,6 +8,7 @@ export interface Post {
   additional_categories: number[];
   category_ids: number[]; // primary + additional (for fast queries)
   related_ids?: number[]; // "Related Novels" picked by hand in the editor (max 4, in order)
+  facts?: StoredFactsDoc; // characters, setting… read from the description (schema.org)
   writer_id: number | null;
   series_id: number | null;
   season_number: number | null;
@@ -44,16 +45,27 @@ export interface Episode {
 
 export interface Category {
   _id: number;
-  name: string;
+  name: string; // short name: icons, menus, breadcrumbs
   slug: string;
+  h1?: string; // big heading at the top of the category page (empty = the name)
   description: string;
   image: string;
   meta_title: string;
   meta_description: string;
 }
 
+/** Facts read from the content for schema.org (see lib/entityFacts.ts). */
+export interface StoredFactsDoc {
+  data: Record<string, unknown>;
+  hash: string;
+  at: Date;
+  model?: string;
+  error?: string;
+}
+
 export interface Writer {
   _id: number;
+  facts?: StoredFactsDoc;
   name: string;
   slug: string;
   bio: string;

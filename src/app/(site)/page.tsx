@@ -49,6 +49,19 @@ export default async function HomePage() {
           isPartOf: { "@id": `${base}/#website` },
           about: { "@id": `${base}/#organization` },
           inLanguage: "en",
+          ...(s.homepage_featured_image ? { primaryImageOfPage: { "@type": "ImageObject", url: `${base}/${s.homepage_featured_image.replace(/^\/+/, "")}` } } : {}),
+          // the newest novels, as shown on the page
+          ...(recent.length
+            ? {
+                mainEntity: {
+                  "@type": "ItemList",
+                  name: "Recent Uploads",
+                  itemListOrder: "https://schema.org/ItemListOrderDescending",
+                  numberOfItems: recent.length,
+                  itemListElement: recent.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${base}/${p.slug}/`, name: p.title })),
+                },
+              }
+            : {}),
         }}
       />
       {cats.length ? (

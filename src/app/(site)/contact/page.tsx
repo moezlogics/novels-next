@@ -33,6 +33,7 @@ export default async function ContactPage() {
 
   return (
     <>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "ContactPage", "@id": `${siteUrl()}/contact/#webpage`, url: `${siteUrl()}/contact/`, name: title, inLanguage: "en", isPartOf: { "@id": `${siteUrl()}/#website` }, about: { "@id": `${siteUrl()}/#organization` } }} />
       <JsonLd data={breadcrumb(siteUrl(), [{ name: title, path: "/contact/" }])} />
       <section className="static-hero">
         <div className="global-container static-hero__inner">

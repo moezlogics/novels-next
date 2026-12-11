@@ -20,6 +20,7 @@ export default async function AboutPage() {
   const title = s.about_page_title?.trim() || "About Us";
   return (
     <>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "AboutPage", "@id": `${siteUrl()}/about/#webpage`, url: `${siteUrl()}/about/`, name: title, inLanguage: "en", isPartOf: { "@id": `${siteUrl()}/#website` }, about: { "@id": `${siteUrl()}/#organization` }, mainEntity: { "@id": `${siteUrl()}/#organization` } }} />
       <JsonLd data={breadcrumb(siteUrl(), [{ name: title, path: "/about/" }])} />
       <section className="static-hero">
         <div className="global-container static-hero__inner">
