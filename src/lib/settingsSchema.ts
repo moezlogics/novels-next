@@ -87,7 +87,6 @@ export const SETTINGS_TABS: Tab[] = [
           { k: "homepage_title", label: "Homepage title", max: 255, help: "Best between 50 and 60 characters." },
           { k: "homepage_description", label: "Homepage meta description", type: "textarea", rows: 3, max: 1000, help: "Best between 120 and 160 characters." },
           { k: "seo_description", label: "Default meta description (pages without their own)", type: "textarea", rows: 3, max: 1000 },
-          { k: "seo_keywords", label: "Keywords", max: 1000 },
         ],
       },
       {

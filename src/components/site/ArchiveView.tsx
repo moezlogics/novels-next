@@ -6,6 +6,7 @@ import { categorySchemas, writerSchemas } from "@/lib/seo";
 import { getSettings, siteUrl } from "@/lib/settings";
 import JsonLd from "../JsonLd";
 import BookCard from "./BookCard";
+import { normalizeHeadings } from "@/lib/utils";
 import LoadMore from "./LoadMore";
 
 export default async function ArchiveView({ kind, id, search, page = 1 }: { kind: "category" | "writer" | "search"; id?: number; search?: string; page?: number }) {
@@ -89,7 +90,7 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
       ) : null}
 
       <div className="global-container py-10">
-        {kind === "search" && foundWriters.length && items.length ? <h2 className="search-sec-h">Novels</h2> : <h2 className="sr-only">{heading} novels</h2>}
+        {kind === "search" && foundWriters.length && items.length ? <h2 className="search-sec-h">Novels</h2> : <h2 className="sr-only">{kind === "search" ? `Novels matching “${search}”` : /novels?\s*$/i.test(heading) ? heading : `${heading} novels`}</h2>}
         <div id="posts-container" className="kn-novel-grid">
           {items.length ? (
             items.map((p, i) => <BookCard key={p.id} post={p} coverClass="mb-4" small={false} eager={i < 3} />)
@@ -113,10 +114,11 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
         ) : null}
       </div>
 
-      {bottom ? (
+      {/* the description is shown on page 1 only, so pages 2, 3… don't repeat the same text */}
+      {bottom && page === 1 ? (
         <div className="border-t border-slate-100 bg-slate-50/50 py-12 mb-6" data-slug={slug}>
           <div className="global-container">
-            <div className="prose prose-slate max-w-none text-slate-600 text-sm md:text-base leading-relaxed bg-white rounded-md p-6 md:p-8 border border-slate-100 shadow-sm" dangerouslySetInnerHTML={{ __html: bottom }} />
+            <div className="prose prose-slate max-w-none text-slate-600 text-sm md:text-base leading-relaxed bg-white rounded-md p-6 md:p-8 border border-slate-100 shadow-sm" dangerouslySetInnerHTML={{ __html: normalizeHeadings(bottom) }} />
           </div>
         </div>
       ) : null}

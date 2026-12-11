@@ -3,7 +3,7 @@ import { getImageText, htmlImagePaths, withImageText, type CommentView, type Nov
 import { preconnect } from "react-dom";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { bookSchema, breadcrumb } from "@/lib/seo";
-import { cleanDescription, coverSrcSet, extractDriveId, mediaUrl, placeholderCover, thumbUrl } from "@/lib/utils";
+import { cleanDescription, coverSrcSet, extractDriveId, mediaUrl, outsideLink, placeholderCover, thumbUrl } from "@/lib/utils";
 import JsonLd from "../JsonLd";
 import Ico from "../Icons";
 import Comments from "./Comments";
@@ -39,6 +39,11 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
     preconnect("https://drive.google.com", { crossOrigin: "use-credentials" });
   }
   const dlId = extractDriveId(n.download_url);
+  // outside links: say honestly where they go (a WhatsApp channel or a YouTube playlist is not a PDF)
+  const readOut = !readId && n.read_online_url ? outsideLink(n.read_online_url) : null;
+  const dlOut = !dlId && n.download_url ? outsideLink(n.download_url) : null;
+  // a "download" that is not a file is hidden; if it goes to the same page as "read", show one button only
+  const showDl = !!n.download_url && s.download_enabled !== false && (dlId ? true : dlOut?.kind === "file" || (!!dlOut && n.download_url !== n.read_online_url && !readOut));
   const cover = n.image ? thumbUrl(n.image, 400) : placeholderCover(n.title);
   const imgText = await getImageText([n.image, n.writer?.profile_pic || "", ...htmlImagePaths(n.description)]);
   const coverText = imgText[n.image] || null;
@@ -126,15 +131,31 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                   <ReadButton pid={n.id} driveId={readId} title={n.title} totalPages={n.pages || 0} cover={cover} dl={dl} preload={s.reader_preload !== false} />
                 ) : n.read_online_url ? (
                   <a href={n.read_online_url} target="_blank" rel="nofollow noopener noreferrer" className="sp-btn sp-btn-read">
-                    <Ico name="read" /> Read Online Free
+                    {readOut?.kind === "page" ? (
+                      <>
+                        <i className={readOut.icon} aria-hidden="true"></i> {readOut.label}
+                      </>
+                    ) : (
+                      <>
+                        <Ico name="read" /> Read Online Free
+                      </>
+                    )}
                   </a>
                 ) : null}
-                {n.download_url && s.download_enabled !== false ? (
+                {showDl ? (
                   dlId ? (
                     <DownloadButton pid={n.id} driveId={dlId} title={n.title} dl={dlId === readId ? dl : { apiKey: dl.apiKey, site: dl.site }} />
                   ) : (
                     <a href={n.download_url} target="_blank" rel="nofollow noopener noreferrer" className="sp-btn sp-btn-dl">
-                      <Ico name="download" /> Download Free
+                      {dlOut?.kind === "page" ? (
+                        <>
+                          <i className={dlOut.icon} aria-hidden="true"></i> {dlOut.label}
+                        </>
+                      ) : (
+                        <>
+                          <Ico name="download" /> Download Free
+                        </>
+                      )}
                     </a>
                   )
                 ) : null}

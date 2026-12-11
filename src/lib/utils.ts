@@ -141,6 +141,48 @@ export function cleanDescription(html: string): string {
     .replace(/<h([2-6])(\s[^>]*)?>\s*(?:&nbsp;|\s|<br\s*\/?>)*<\/h\1>/gi, "");
 }
 
+/**
+ * Description headings: text written as "## Title" / "### Title" becomes a real H2 / H3,
+ * and if the biggest heading used is smaller than H2 (e.g. everything is H4), all headings
+ * move up so the biggest one is an H2 (the page itself has the only H1).
+ */
+export function normalizeHeadings(html: string): string {
+  let s = String(html || "")
+    // a paragraph / line that starts with ## or ###
+    .replace(/<p([^>]*)>\s*(#{2,6})\s+([\s\S]*?)<\/p>/gi, (_m, _a, h: string, t: string) => `<h${Math.min(6, h.length)}>${t.trim()}</h${Math.min(6, h.length)}>`)
+    .replace(/(^|\n|<br\s*\/?>)\s*(#{2,6})\s+([^\n<]+)/gi, (_m, pre: string, h: string, t: string) => `${pre.startsWith("<br") ? "" : pre}<h${Math.min(6, h.length)}>${t.trim()}</h${Math.min(6, h.length)}>`)
+    .replace(/<h1(\s[^>]*)?>/gi, "<h2$1>")
+    .replace(/<\/h1>/gi, "</h2>");
+  const levels = [...s.matchAll(/<h([2-6])[\s>]/gi)].map((m) => +m[1]);
+  const top = levels.length ? Math.min(...levels) : 2;
+  if (top > 2) {
+    const shift = top - 2;
+    s = s.replace(/<(\/?)h([2-6])(\s[^>]*)?>/gi, (_m, close: string, n: string, attrs = "") => `<${close}h${Math.max(2, +n - shift)}${close ? "" : attrs}>`);
+  }
+  return s;
+}
+
+/**
+ * What an outside Read/Download link really is. "file" = a PDF or a file-hosting page (the
+ * buttons stay "Read Online / Download"); anything else gets an honest label, e.g. a WhatsApp
+ * channel or a YouTube playlist is not a download.
+ */
+export function outsideLink(url: string): { kind: "file" | "page"; label: string; icon: string } {
+  const u = String(url || "").toLowerCase();
+  if (/\.pdf(\?|#|$)/.test(u) || /(mediafire\.com|mega\.nz|dropbox\.com|terabox|pixeldrain|archive\.org|4shared|onedrive\.live|1drv\.ms|box\.com|sendspace|gofile\.io|scribd\.com)/.test(u)) return { kind: "file", label: "", icon: "" };
+  if (/(whatsapp\.com|wa\.me)/.test(u)) return { kind: "page", label: /channel/.test(u) ? "Open WhatsApp Channel" : "Open on WhatsApp", icon: "fa-brands fa-whatsapp" };
+  if (/(youtube\.com|youtu\.be)/.test(u)) return { kind: "page", label: /list=|playlist/.test(u) ? "Watch Playlist on YouTube" : "Watch on YouTube", icon: "fa-brands fa-youtube" };
+  if (/(facebook\.com|fb\.watch|fb\.com)/.test(u)) return { kind: "page", label: "Open on Facebook", icon: "fa-brands fa-facebook-f" };
+  if (/instagram\.com/.test(u)) return { kind: "page", label: "Open on Instagram", icon: "fa-brands fa-instagram" };
+  if (/tiktok\.com/.test(u)) return { kind: "page", label: "Watch on TikTok", icon: "fa-brands fa-tiktok" };
+  if (/(t\.me|telegram\.)/.test(u)) return { kind: "page", label: "Open on Telegram", icon: "fa-solid fa-paper-plane" };
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {}
+  return { kind: "page", label: host ? `Open on ${host}` : "Open link", icon: "fa-solid fa-arrow-up-right-from-square" };
+}
+
 /** Normalise WhatsApp numbers: 03xxxxxxxxx → 923xxxxxxxxx */
 export function whatsappUrl(num: string): string {
   let d = String(num || "").replace(/\D+/g, "");

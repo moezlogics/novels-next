@@ -47,7 +47,6 @@ export function buildMeta(s: Settings, base: string, raw: MetaInput): Metadata {
     metadataBase: new URL(base),
     title: { absolute: m.title },
     description: m.description,
-    keywords: s.seo_keywords || undefined,
     robots,
     authors: m.author ? [{ name: m.author }] : undefined,
     alternates: { canonical: url },
