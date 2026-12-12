@@ -197,3 +197,51 @@
 form:has(input[name=read_mode][value=text]:checked) .pf-file{display:none}
 form:has(input[name=read_mode][value=text]:checked) .pf-text{display:block}
 @media (max-width:560px){.pf-mode{grid-template-columns:1fr}}
+/* text episodes manager (TextEpisodesManager.tsx) */
+.te-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.te-top label{margin:0}
+.te-sum{font-size:.8rem;color:var(--a-mut)}
+.te-next{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;padding:9px 12px;border-radius:10px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.25);font-size:.84rem}
+.te-next i{color:#7dd3fc}
+.te-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 10px}
+.te-ok{font-size:.82rem;color:#86efac;font-weight:600}
+.te-bulk{position:sticky;top:8px;z-index:3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#16301a;border:1px solid rgba(108,200,50,.35);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.te-bulk b{font-size:.84rem;margin-right:4px}
+.te-table td,.te-table th{vertical-align:middle}
+.te-table input[type=checkbox]{width:17px;height:17px;accent-color:var(--a-acc);cursor:pointer}
+.te-table tr.te-sel td{background:rgba(108,200,50,.07)}
+.te-name{display:block;max-width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.te-name:hover{text-decoration:underline}
+.te-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:.74rem;color:var(--a-mut)}
+.te-btns{white-space:nowrap;text-align:right}
+.te-btns .a-btn+.a-btn{margin-left:4px}
+.te-tip{display:block;margin-top:8px}
+.te-modal{max-width:900px;height:92vh;max-height:92vh}
+.te-modal-sm{max-width:560px;height:auto}
+.te-body{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.te-line{display:flex;gap:8px;flex-wrap:wrap}
+.te-line input[type=text]{flex:1 1 240px}
+.te-line select{width:190px}
+.te-line input[type=datetime-local]{width:220px}
+.te-body>textarea{flex:1;min-height:240px;resize:none;font-size:1.25rem;line-height:2.1;padding:12px 16px}
+.te-body textarea.te-paste{flex:0 0 auto;min-height:180px;height:28vh}
+.te-help{margin:0;font-size:.84rem}
+.te-del{margin-left:auto}
+.te-items{list-style:none;margin:0;padding:0;max-height:34vh;overflow-y:auto;border:1px solid var(--a-line);border-radius:12px}
+.te-items li{display:flex;align-items:center;gap:8px;padding:7px 10px}
+.te-items li+li{border-top:1px solid var(--a-line)}
+.te-items input{flex:1;min-width:0}
+.te-items small{flex:none;font-size:.74rem;color:var(--a-mut)}
+.te-n{flex:none;width:28px;font-weight:800;font-size:.82rem;color:var(--a-mut);text-align:center}
+.te-when{display:flex;gap:6px;flex-wrap:wrap}
+.te-when label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--a-line);border-radius:999px;font-size:.84rem;cursor:pointer}
+.te-when label.on{border-color:var(--a-acc);background:rgba(108,200,50,.1)}
+.te-plan{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--a-line);border-radius:12px}
+.te-plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.te-plan-grid label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--a-mut)}
+.te-days{display:flex;gap:6px;flex-wrap:wrap}
+.te-days button{min-width:48px;height:34px;border:1px solid var(--a-line);border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.te-days button.on{border-color:var(--a-acc);background:rgba(108,200,50,.16);color:#d9f99d}
+.te-warn{margin:0;font-size:.8rem;color:#fcd34d}
+.te-times{margin:0;padding-left:20px;font-size:.82rem;line-height:1.7}
+@media(max-width:640px){.te-plan-grid{grid-template-columns:1fr}.te-line select,.te-line input[type=datetime-local]{flex:1 1 100%;width:auto}.te-modal{height:100dvh;max-height:100dvh;border-radius:0}.te-table th:nth-child(2),.te-table td:nth-child(2){display:none}.te-btns .a-btn-xs{padding:6px 8px}}

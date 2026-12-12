@@ -6,6 +6,7 @@ import { clientIp } from "@/lib/moderation";
 import { aiFlagComment, checkComment, messageHash } from "@/lib/commentBrain";
 import { toCommentView } from "@/lib/data";
 import { getSettings } from "@/lib/settings";
+import { notifyWriter } from "@/lib/studio";
 import type { Comment } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,17 @@ const MAX_LEN = 2000;
 const COOLDOWN_MS = 15_000; // one comment per 15 s per visitor
 const PER_10_MIN = 8;
 const PER_DAY = 40;
+
+const norm = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Writers with a Writer Studio login: a guest can't comment under their name. */
+async function writerName(name: string) {
+  const ids = (await (await col.members()).distinct("writer_id", { writer_id: { $gt: 0 } })) as number[];
+  if (!ids.length) return false;
+  const n = norm(name);
+  const ws = await (await col.writers()).find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray();
+  return ws.some((w) => norm(w.name) === n);
+}
 
 function fail(error: string, status = 400, extra: Record<string, unknown> = {}) {
   return Response.json({ error, ...extra }, { status });
@@ -63,7 +75,7 @@ export async function POST(req: Request) {
 
   // everything the decision needs, in parallel (one round trip)
   const [post, admin, member, settings, recent, sameTextElsewhere, target] = await Promise.all([
-    col.posts().then((c) => c.findOne({ _id: postId, status: "active" }, { projection: { _id: 1 } })),
+    col.posts().then((c) => c.findOne({ _id: postId, status: "active" }, { projection: { _id: 1, writer_id: 1, title: 1 } })),
     getAdmin(),
     getMember(),
     getSettings(),
@@ -79,12 +91,17 @@ export async function POST(req: Request) {
   let name = "";
   let email = "";
   let memberId: number | null = null;
+  // a Writer Studio account (made by an admin): trusted, and labelled "Writer" on its own novels only
+  const writerId = !admin && member?.writer_id ? member.writer_id : null;
+  const byWriter = !!writerId && writerId === post.writer_id;
+  const writer = writerId ? await (await col.writers()).findOne({ _id: writerId }, { projection: { name: 1, profile_pic: 1 } }) : null;
   if (admin) {
     name = admin.username || "Admin";
     email = admin.email || "admin@site.com";
   } else if (member) {
     memberId = member._id;
-    name = member.name;
+    // a writer always comments under their writer-profile name
+    name = writer?.name || member.name;
     email = member.email;
   } else {
     name = String(body.name || "")
@@ -93,13 +110,14 @@ export async function POST(req: Request) {
       .slice(0, 40);
     email = `guest_${Buffer.from(ip).toString("hex").slice(0, 8)}@example.com`;
     if (name.length < 2) return fail("Please enter your name.");
+    if (await writerName(name)) return fail("This name belongs to a Kitab Nagri writer. Please use your own name.");
   }
 
   let status: Comment["status"] = "approved";
   let flagReason = "";
   let score = 0;
 
-  if (!admin) {
+  if (!admin && !writerId) {
     // ── rate limits (per visitor) ──
     const last = recent[0]?.created_at ? new Date(recent[0].created_at).getTime() : 0;
     const wait = Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 1000);
@@ -144,12 +162,17 @@ export async function POST(req: Request) {
     msg_hash: hash,
     ...(flagReason ? { flag_reason: flagReason } : {}),
     ...(score ? { spam_score: score } : {}),
+    ...(writerId ? { writer_id: writerId, by_writer: byWriter } : {}),
   };
   await comments.insertOne(doc);
   if (status === "approved") revalidateTag(`comments-${postId}`, { expire: 0 });
+  // tell the novel's writer (in Writer Studio) about readers' comments
+  if (status === "approved" && post.writer_id && !byWriter && !admin) {
+    after(() => notifyWriter(post.writer_id, "comment", `${name} commented on ${post.title}`, `/studio/comments/?n=${postId}`));
+  }
 
   // AI second opinion AFTER the reply has been sent: posting never waits for it
-  if (!admin && status === "approved" && process.env.OPENAI_API_KEY) {
+  if (!admin && !writerId && status === "approved" && process.env.OPENAI_API_KEY) {
     after(async () => {
       const ai = await aiFlagComment(message);
       if (!ai.flag) return;
@@ -158,7 +181,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const avatar = member?.profile_pic || "";
+  const avatar = writer?.profile_pic || member?.profile_pic || "";
   const view = { ...toCommentView(doc, avatar), ...(status === "pending" ? { pending: true } : {}) };
   return Response.json(
     {

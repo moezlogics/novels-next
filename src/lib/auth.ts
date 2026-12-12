@@ -66,11 +66,13 @@ export async function getAdmin(): Promise<AdminUser | null> {
 // ── Member sessions ──────────────────────────────────────────
 const MEMBER_TTL = 60 * 60 * 24 * 60;
 
-export async function startMemberSession(m: Member) {
-  const token = await sign({ mid: m._id, kind: "member" }, MEMBER_TTL);
+export async function startMemberSession(m: Member, ttl = MEMBER_TTL) {
+  // v = the account's session version: bumping it (password change, "log out everywhere",
+  // pause) ends every older login
+  const token = await sign({ mid: m._id, v: m.sess_v || 0, kind: "member" }, ttl);
   const c = await cookies();
-  c.set(MEMBER_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: MEMBER_TTL });
-  c.set(MARKER_COOKIE, "m", { httpOnly: false, sameSite: "lax", secure: secure(), path: "/", maxAge: MEMBER_TTL });
+  c.set(MEMBER_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: ttl });
+  c.set(MARKER_COOKIE, "m", { httpOnly: false, sameSite: "lax", secure: secure(), path: "/", maxAge: ttl });
 }
 
 export async function endMemberSession() {
@@ -79,16 +81,20 @@ export async function endMemberSession() {
   c.delete(MARKER_COOKIE);
 }
 
+async function memberToken() {
+  const p = await verify<{ mid: number; v?: number; kind: string }>((await cookies()).get(MEMBER_COOKIE)?.value);
+  return p && p.kind === "member" && p.mid ? p : null;
+}
+
 export async function getMemberId(): Promise<number | null> {
-  const p = await verify<{ mid: number; kind: string }>((await cookies()).get(MEMBER_COOKIE)?.value);
-  return p && p.kind === "member" ? p.mid : null;
+  return (await memberToken())?.mid ?? null;
 }
 
 export async function getMember(): Promise<Member | null> {
-  const id = await getMemberId();
-  if (!id) return null;
-  const m = await (await col.members()).findOne({ _id: id });
-  return m && m.status === "active" ? m : null;
+  const p = await memberToken();
+  if (!p) return null;
+  const m = await (await col.members()).findOne({ _id: p.mid });
+  return m && m.status === "active" && (p.v || 0) === (m.sess_v || 0) ? m : null;
 }
 
 export function publicMember(m: Member) {

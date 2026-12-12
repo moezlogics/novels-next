@@ -38,7 +38,7 @@ const STATIC_MAP: Record<string, string> = {
 };
 
 /** Top-level sections that have their own pages (never a category/writer slug). */
-const RESERVED = new Set(["search", "shop", "community", "categories", "about", "contact", "account", "login", "register", "newlogin", "seller", "saved", "api", "images", "uploads", "legacy", "rootfile", "sitemaps"]);
+const RESERVED = new Set(["search", "shop", "community", "categories", "about", "contact", "account", "login", "register", "newlogin", "seller", "saved", "api", "images", "uploads", "legacy", "rootfile", "sitemaps", "studio", "publish-your-novel"]);
 
 const LEGACY_DB = new Set(["/single.php", "/archive.php", "/page.php", "/reader.php", "/community_post.php", "/community_profile.php", "/shop/product.php", "/shop/success.php"]);
 

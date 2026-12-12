@@ -19,7 +19,7 @@ interface IndexEntry {
   lastmod: string;
 }
 
-const RESERVED_PAGE_SLUGS = new Set(["categories", "about", "contact"]);
+const RESERVED_PAGE_SLUGS = new Set(["categories", "about", "contact", "publish-your-novel"]);
 
 const esc = (s: string) =>
   String(s)
@@ -103,6 +103,7 @@ async function fetchPages() {
     { loc: "/", changefreq: "daily", priority: "1.0" },
     { loc: "/about/", changefreq: "monthly", priority: "0.5" },
     { loc: "/contact/", changefreq: "monthly", priority: "0.5" },
+    { loc: "/publish-your-novel/", changefreq: "monthly", priority: "0.6" },
   ];
   for (const p of rows) {
     out.push({ loc: `/${p.slug}/`, changefreq: "monthly", priority: "0.6", lastmod: p.updated_at || p.created_at });

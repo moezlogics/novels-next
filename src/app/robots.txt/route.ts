@@ -12,6 +12,7 @@ export async function GET() {
     "",
     "Disallow: /newlogin/",
     "Disallow: /seller/",
+    "Disallow: /studio/",
     "Disallow: /api/",
     "Disallow: /account/",
     "Disallow: /saved/",

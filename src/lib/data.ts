@@ -171,18 +171,25 @@ export const resolveSlug = unstable_cache(
 );
 
 // ── Text episode (reader API) ───────────────────────────────
-/** One live text episode of a live "text" novel — null for drafts, deleted or PDF-mode novels. */
-export const getReadableChapter = unstable_cache(
-  async (id: number): Promise<{ id: number; pid: number; title: string; body: string } | null> => {
-    const c = await (await col.chapters()).findOne({ _id: id, status: "published" });
+/** One text episode of a live "text" novel — null for drafts, deleted or PDF-mode novels. */
+const readableChapter = unstable_cache(
+  async (id: number): Promise<{ id: number; pid: number; title: string; body: string; release: number } | null> => {
+    const c = await (await col.chapters()).findOne({ _id: id, status: { $in: ["published", "scheduled"] } });
     if (!c) return null;
     const p = await (await col.posts()).findOne({ _id: c.post_id, status: "active" }, { projection: { read_mode: 1 } });
     if (!p || p.read_mode !== "text") return null;
-    return { id: c._id, pid: c.post_id, title: c.title, body: c.body };
+    return { id: c._id, pid: c.post_id, title: c.title, body: c.body, release: c.status === "scheduled" && c.publish_at ? +new Date(c.publish_at) : 0 };
   },
-  ["readable-chapter-v1"],
+  ["readable-chapter-v2"],
   TAGS,
 );
+
+/** Live now? A scheduled episode counts once its time has come (the timer flips it soon after). */
+export async function getReadableChapter(id: number) {
+  const c = await readableChapter(id);
+  if (!c) return null;
+  return c.release && c.release > Date.now() ? { ...c, early: true as const } : c;
+}
 
 // ── Single novel ─────────────────────────────────────────────
 export interface NovelDetail {
@@ -195,7 +202,9 @@ export interface NovelDetail {
   episodes: { title: string; links: { url: string; label: string; driveId: string }[] }[];
   /** "text" = episodes are read in the site's own text reader (no PDF / download). */
   read_mode: "file" | "text";
-  chapters: { id: number; title: string; words: number; at: string }[];
+  /** Live and scheduled episodes in order. `soon` = scheduled: `at` is its release time and it
+   *  counts as live once that time has passed (checked at render and in the browser). */
+  chapters: { id: number; title: string; words: number; at: string; soon?: true }[];
   pdf_size: number;
   download_url: string;
   file_size: string;
@@ -230,7 +239,10 @@ export const getNovel = unstable_cache(
       p.series_id ? (await col.series()).findOne({ _id: p.series_id }) : null,
       (await col.products()).findOne({ post_id: p._id, status: "active" }, { projection: { slug: 1, price: 1, sale_price: 1, stock: 1 } }),
       textMode
-        ? (await col.chapters()).find({ post_id: p._id, status: "published" }, { projection: { title: 1, words: 1, published_at: 1, created_at: 1 } }).sort({ order: 1, _id: 1 }).toArray()
+        ? (await col.chapters())
+            .find({ post_id: p._id, status: { $in: ["published", "scheduled"] } }, { projection: { title: 1, words: 1, status: 1, publish_at: 1, published_at: 1, created_at: 1 } })
+            .sort({ order: 1, _id: 1 })
+            .toArray()
         : [],
     ]);
     const catById = new Map(cats.map((c) => [c._id, c]));
@@ -276,7 +288,11 @@ export const getNovel = unstable_cache(
         .map((e, i) => ({ title: e.title || `Episode ${i + 1}`, links: (e.links || []).filter((l) => l?.url).map((l) => ({ url: l.url, label: l.label || "", driveId: extractDriveId(l.url) || "" })) }))
         .filter((e) => e.links.length),
       read_mode: textMode ? "text" : "file",
-      chapters: chapterDocs.map((c, i) => ({ id: c._id, title: c.title || `Episode ${i + 1}`, words: c.words || 0, at: new Date(c.published_at || c.created_at).toISOString() })),
+      chapters: chapterDocs.map((c, i) =>
+        c.status === "scheduled" && c.publish_at
+          ? { id: c._id, title: c.title || `Episode ${i + 1}`, words: c.words || 0, at: new Date(c.publish_at).toISOString(), soon: true as const }
+          : { id: c._id, title: c.title || `Episode ${i + 1}`, words: c.words || 0, at: new Date(c.published_at || c.created_at).toISOString() },
+      ),
       pdf_size: p.pdf_size || 0,
       download_url: p.download_url || "",
       file_size: p.file_size || "",
@@ -313,12 +329,21 @@ export interface CommentView {
   message: string;
   created_at: string;
   avatar: string;
+  /** The novel's own writer (from their Writer Studio account). */
+  writer?: boolean;
+  /** The novel's writer liked this comment. */
+  liked?: boolean;
   /** Only on the reader's own just-posted comment while it waits for review. */
   pending?: boolean;
 }
 
-export function toCommentView(r: { _id: number; parent_id: number | null; reply_to?: string | null; name: string; is_admin: boolean; message: string; created_at: Date }, avatar = ""): CommentView {
+export function toCommentView(
+  r: { _id: number; parent_id: number | null; reply_to?: string | null; name: string; is_admin: boolean; message: string; created_at: Date; by_writer?: boolean; writer_liked?: boolean },
+  avatar = "",
+): CommentView {
   return {
+    ...(r.by_writer ? { writer: true } : {}),
+    ...(r.writer_liked ? { liked: true } : {}),
     id: r._id,
     parent_id: r.parent_id ?? null,
     reply_to: r.reply_to || "",
@@ -337,9 +362,15 @@ async function loadComments(postId: number): Promise<CommentView[]> {
     .limit(1000)
     .toArray();
   const mids = [...new Set(rows.map((r) => r.member_id).filter((x): x is number => !!x))];
-  const members = mids.length ? await (await col.members()).find({ _id: { $in: mids } }, { projection: { profile_pic: 1 } }).toArray() : [];
+  const wids = [...new Set(rows.map((r) => r.writer_id).filter((x): x is number => !!x))];
+  const [members, writers] = await Promise.all([
+    mids.length ? (await col.members()).find({ _id: { $in: mids } }, { projection: { profile_pic: 1 } }).toArray() : [],
+    wids.length ? (await col.writers()).find({ _id: { $in: wids } }, { projection: { profile_pic: 1 } }).toArray() : [],
+  ]);
   const pics = new Map(members.map((m) => [m._id, m.profile_pic || ""]));
-  return rows.map((r) => toCommentView(r, r.member_id ? pics.get(r.member_id) || "" : ""));
+  // writer accounts: always the writer profile photo (the same one shown everywhere)
+  const wpics = new Map(writers.map((w) => [w._id, w.profile_pic || ""]));
+  return rows.map((r) => toCommentView(r, (r.writer_id && wpics.get(r.writer_id)) || (r.member_id ? pics.get(r.member_id) || "" : "")));
 }
 
 /** Cached per novel: a new comment only refreshes that novel's page, not the whole site. */

@@ -33,6 +33,10 @@ export interface Post {
   views?: number;
   reads?: number;
   downloads?: number;
+  /** A writer sent this novel from Writer Studio: it waits for an admin (status stays "draft"). */
+  review?: "pending" | "rejected" | null;
+  review_note?: string;
+  submitted_at?: Date | null;
 }
 
 export interface EpisodeLink {
@@ -53,10 +57,13 @@ export interface Chapter {
   title: string;
   body: string; // plain text: one paragraph per line, "***" = scene break, "## x" = heading
   words: number;
-  status: "published" | "draft";
+  /** "scheduled" goes live by itself at publish_at (see lib/chapters publishDue). */
+  status: "published" | "draft" | "scheduled";
+  publish_at?: Date | null;
   created_at: Date;
   updated_at: Date;
   published_at?: Date | null;
+  reads?: number;
 }
 
 export type SocialKey = "facebook" | "instagram" | "youtube" | "tiktok" | "x" | "threads" | "telegram" | "whatsapp" | "pinterest" | "website";
@@ -135,6 +142,14 @@ export interface Comment {
   /** Why the brain or the AI held this comment for review (admin only). */
   flag_reason?: string;
   spam_score?: number;
+  /** Written from a writer account (the photo comes from the writer profile). */
+  writer_id?: number | null;
+  /** …on that writer's own novel: shown with a "Writer" label. */
+  by_writer?: boolean;
+  /** The novel's writer liked this comment. */
+  writer_liked?: boolean;
+  /** The novel's writer reported it to the admin. */
+  reported?: boolean;
 }
 
 export interface Member {
@@ -150,6 +165,64 @@ export interface Member {
   status: "active" | "suspended";
   created_at: Date;
   bookmarks?: Record<string, number>; // post_id -> page (synced from reader)
+  /** Writer accounts only (made by an admin, never by sign-up): the writer profile this login manages. */
+  writer_id?: number | null;
+  created_by?: "self" | "admin";
+  /** The admin gave a temporary password: the writer must set their own before anything else. */
+  must_change_pw?: boolean;
+  /** Bumped on password change, "log out everywhere" and pause: older logins stop working. */
+  sess_v?: number;
+  last_login?: Date | null;
+}
+
+/** What a writer did in Writer Studio (admin can read it on the writer page). */
+export interface WriterLog {
+  writer_id: number;
+  member_id: number;
+  action: string;
+  post_id?: number | null;
+  detail?: string;
+  ip?: string;
+  ua?: string;
+  at: Date;
+}
+
+/** Writer Studio bell. */
+export interface WriterNote {
+  writer_id: number;
+  kind: "comment" | "approved" | "rejected" | "cover_ok" | "cover_no" | "milestone";
+  text: string;
+  link: string;
+  read: boolean;
+  at: Date;
+  /** once-only notes (milestones) */
+  key?: string;
+}
+
+/** A writer asked for a new cover on a live novel; an admin approves or rejects it. */
+export interface CoverRequest {
+  _id: number;
+  post_id: number;
+  writer_id: number;
+  image: string;
+  status: "pending" | "approved" | "rejected";
+  note?: string;
+  created_at: Date;
+  decided_at?: Date | null;
+}
+
+/** Views / reads of one novel on one day (Pakistan time), for the writer's charts. */
+export interface PostDaily {
+  _id: string; // "<post_id>:<YYYY-MM-DD>"
+  post_id: number;
+  writer_id: number | null;
+  day: string;
+  views: number;
+  reads: number;
+  /** where readers came from */
+  src?: Partial<Record<"google" | "whatsapp" | "facebook" | "direct" | "site" | "other", number>>;
+  /** reads by hour of day ("0".."23", Pakistan time) */
+  h?: Record<string, number>;
 }
 
 export interface MemberInterest {
@@ -224,6 +297,10 @@ export interface ContactQuery {
   ip_address: string;
   status: "new" | "read" | "archived";
   created_at: Date;
+  /** "publish" = a writer asking to publish a novel (contact page form) */
+  kind?: "publish";
+  phone?: string;
+  pen_name?: string;
 }
 
 export interface Media {

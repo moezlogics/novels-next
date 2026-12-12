@@ -19,6 +19,7 @@ ${name} is an Urdu novel library. Visitors can browse novels by category or writ
 - [Search](${u}/search/): Search novels by title or keyword (?search=)
 - [About](${u}/about/): About the site
 - [Contact](${u}/contact/): Contact form and details
+- [Publish your novel](${u}/publish-your-novel/): How writers publish an Urdu novel or afsana on ${name} for free
 - [Shop](${u}/shop/): Buy printed books
 - [Sitemap](${u}/sitemap.xml): Full URL list for discovery
 
@@ -33,6 +34,15 @@ ${name} is an Urdu novel library. Visitors can browse novels by category or writ
 
 - [Login](${u}/login/) and [Register](${u}/register/) for member accounts
 - [Account](${u}/account/): profile and orders
+
+## For writers
+
+Writers who want to publish an Urdu novel or afsana online can do it on ${name} for free: [Publish your novel](${u}/publish-your-novel/).
+
+- Two ways: episode wise (the writer posts episodes on the website, and a complete PDF is made at the end) or a complete novel or afsana sent as Text, MS Word or PDF.
+- No publishing fee for writers, no royalty, and free for readers.
+- Each published writer gets a writer account showing views and reads.
+- Request through the form on that page or on WhatsApp.
 
 ## Notes for agents
 

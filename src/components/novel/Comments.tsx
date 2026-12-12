@@ -275,6 +275,11 @@ export default function Comments({ postId, comments }: { postId: number; comment
         <div className="sp-comment-header">
           <div className="sp-comment-author-wrap">
             <span className="sp-comment-author-name">{c.name}</span>
+            {c.writer ? (
+              <span className="sp-comment-badge-writer">
+                <i className="fa-solid fa-feather-pointed" style={{ fontSize: "0.55rem", marginRight: 3 }}></i>Writer
+              </span>
+            ) : null}
             {c.is_admin ? (
               <span className="sp-comment-badge-admin">
                 <i className="fa-solid fa-user-shield" style={{ fontSize: "0.55rem", marginRight: 2.5 }}></i>Admin
@@ -294,6 +299,11 @@ export default function Comments({ postId, comments }: { postId: number; comment
         <div className="sp-comment-text" style={{ whiteSpace: "pre-line" }}>
           {c.message}
         </div>
+        {c.liked ? (
+          <div className="sp-comment-liked">
+            <i className="fa-solid fa-heart"></i> Liked by the writer
+          </div>
+        ) : null}
         {!c.pending ? (
           <div className="sp-comment-actions">
             <button type="button" className="sp-comment-action-btn" onClick={() => openReply(c, threadId)} aria-expanded={replyFor?.targetId === c.id}>

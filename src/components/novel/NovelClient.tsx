@@ -202,7 +202,13 @@ export function NovelTracker({ id, catId }: { id: number; catId: number }) {
         if (sessionStorage.getItem(k)) return;
         sessionStorage.setItem(k, "1");
       } catch {}
-      fetch("/api/track/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ev: "view" }), keepalive: true }).catch(() => {});
+      // landed straight on this page → the real referrer; reached by clicking inside the site → "site"
+      let ref = "site";
+      try {
+        const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+        if (!nav || nav.name.split("#")[0] === location.href.split("#")[0]) ref = document.referrer || "";
+      } catch {}
+      fetch("/api/track/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ev: "view", ref }), keepalive: true }).catch(() => {});
     };
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
     if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 4000 });

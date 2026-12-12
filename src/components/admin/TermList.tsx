@@ -11,7 +11,7 @@ export interface TermRow {
   count: number;
 }
 
-export default function TermList({ kind, title, rows, ok, err, q }: { kind: "categories" | "writers" | "series"; title: string; rows: TermRow[]; ok?: string; err?: string; q?: string }) {
+export default function TermList({ kind, title, rows, ok, err, q, newName }: { kind: "categories" | "writers" | "series"; title: string; rows: TermRow[]; ok?: string; err?: string; q?: string; newName?: string }) {
   const base = `/newlogin/${kind}/`;
   const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q.toLowerCase())) : rows;
   return (
@@ -25,7 +25,7 @@ export default function TermList({ kind, title, rows, ok, err, q }: { kind: "cat
           <input type="hidden" name="kind" value={kind} />
           <div className="a-field">
             <label>Name</label>
-            <input type="text" name="name" required placeholder={kind === "writers" ? "e.g. Umera Ahmed" : kind === "series" ? "e.g. Tum Jo Aye Zindagi Main" : "e.g. Romantic Novels"} />
+            <input type="text" name="name" required defaultValue={newName} autoFocus={!!newName} placeholder={kind === "writers" ? "e.g. Umera Ahmed" : kind === "series" ? "e.g. Tum Jo Aye Zindagi Main" : "e.g. Romantic Novels"} />
           </div>
           <div className="a-field">
             <label>Slug (optional)</label>

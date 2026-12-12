@@ -2,7 +2,7 @@ import Link from "next/link";
 import { col } from "@/lib/db";
 import { back, int, requireAdmin, str } from "@/lib/admin";
 import { ConfirmButton, Flash } from "@/components/admin/Fields";
-import { formatDate } from "@/lib/utils";
+import { formatDate, whatsappUrl } from "@/lib/utils";
 
 export const metadata = { title: "Contact Messages" };
 
@@ -41,11 +41,23 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
           <div className="a-card" key={m._id} style={{ padding: 14, borderColor: m.status === "new" ? "rgba(108,200,50,.45)" : undefined }}>
             <div className="a-row" style={{ alignItems: "flex-start" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{m.subject}</b> {m.status === "new" ? <span className="a-pill ok">New</span> : null}
+                <b>{m.subject}</b> {m.kind === "publish" ? <span className="a-pill info">Publishing</span> : null} {m.status === "new" ? <span className="a-pill ok">New</span> : null}
                 <div className="a-muted" style={{ fontSize: ".8rem" }}>
                   {m.name} · <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}>{m.email}</a> · {formatDate(m.created_at)}
                 </div>
-                <p style={{ margin: "8px 0 0", whiteSpace: "pre-line" }}>{m.message}</p>
+                <p style={{ margin: "8px 0 0", whiteSpace: "pre-line", maxHeight: 320, overflow: "auto" }}>{m.message}</p>
+                {m.kind === "publish" ? (
+                  <div className="a-row" style={{ marginTop: 10 }}>
+                    {m.phone && whatsappUrl(m.phone) ? (
+                      <a href={whatsappUrl(m.phone)} target="_blank" rel="noreferrer" className="a-btn a-btn-g a-btn-xs">
+                        <i className="fa-brands fa-whatsapp"></i> WhatsApp {m.phone}
+                      </a>
+                    ) : null}
+                    <Link href={`/newlogin/writers/?new=${encodeURIComponent(m.pen_name || m.name)}`} className="a-btn a-btn-g a-btn-xs">
+                      <i className="fa-solid fa-user-plus"></i> Add as writer
+                    </Link>
+                  </div>
+                ) : null}
               </div>
               <form action={act} className="a-row">
                 <input type="hidden" name="id" value={m._id} />

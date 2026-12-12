@@ -13,7 +13,7 @@ interface Item {
   main?: boolean;
 }
 
-export default function AdminShell({ user, badges, children }: { user: { username: string; role: string; pic: string }; badges: { comments: number; contact: number; orders: number; books: number; sellers: number; reviews: number }; children: ReactNode }) {
+export default function AdminShell({ user, badges, children }: { user: { username: string; role: string; pic: string }; badges: { comments: number; contact: number; orders: number; books: number; sellers: number; reviews: number; writers: number }; children: ReactNode }) {
   const path = usePathname() || "";
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -29,6 +29,7 @@ export default function AdminShell({ user, badges, children }: { user: { usernam
         { label: "Add New", href: `${A}/posts/new/` },
         { label: "Categories", href: `${A}/categories/` },
         { label: "Writers", href: `${A}/writers/` },
+        { label: "Writer requests", href: `${A}/writer-requests/`, badge: badges.writers },
         { label: "Series", href: `${A}/series/` },
         { label: "Comments", href: `${A}/comments/`, badge: badges.comments },
         { label: "Contact Messages", href: `${A}/contact/`, badge: badges.contact },

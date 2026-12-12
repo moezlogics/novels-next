@@ -337,6 +337,26 @@
     display: inline-flex;
     align-items: center;
 }
+.sp-comment-badge-writer {
+    background: var(--theme-secondary, #1a56db);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+}
+.sp-comment-liked {
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #be123c;
+}
+.sp-comment-liked i {
+    font-size: 0.65rem;
+    margin-right: 3px;
+}
 .sp-comment-pending {
     background: #fef3c7;
     color: #92400e;

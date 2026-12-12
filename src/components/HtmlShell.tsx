@@ -43,6 +43,8 @@ export default async function HtmlShell({ bodyClass, children }: { bodyClass: st
       <head>
         <style dangerouslySetInnerHTML={{ __html: vars }} />
         <meta name="theme-color" content={s.theme_primary} />
+        {/* phones must not turn numbers / emails / addresses in episode text into tappable links */}
+        <meta name="format-detection" content="telephone=no, email=no, address=no, date=no" />
         {verify.map((v) => (
           <meta key={v.name} name={v.name} content={v.content} />
         ))}

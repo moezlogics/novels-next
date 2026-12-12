@@ -6,6 +6,7 @@ import { pdfSize } from "@/lib/pdfCache";
 import { extractDriveId, slugify } from "@/lib/utils";
 import { slugMoved } from "@/lib/redirects";
 import { queueFacts } from "@/lib/entityFacts";
+import { notifyWriter } from "@/lib/studio";
 import type { Episode } from "@/lib/types";
 
 async function uniquePostSlug(base: string, exclude?: number) {
@@ -136,6 +137,11 @@ export async function savePost(fd: FormData) {
   let newId = id;
   if (existing) {
     await posts.updateOne({ _id: existing._id }, { $set: { ...doc, pdf_size, ...(firstLive ? { first_live_at: firstLive } : {}) } });
+    // a writer's novel from Writer Studio, published here = approved
+    if (existing.review && doc.status === "active") {
+      await posts.updateOne({ _id: existing._id }, { $set: { review: null, review_note: "" } });
+      await notifyWriter(existing.writer_id, "approved", `${title} is approved and live now.`, `/studio/novels/${existing._id}/`);
+    }
     if (existing.slug !== slug) {
       // A link change only needs a redirect when the old link was public for a while
       // (Google and readers may have it). Drafts and novels live for under a day: none.
@@ -184,7 +190,12 @@ export async function bulkPosts(fd: FormData) {
     await posts.deleteMany({ _id: { $in: ids } });
     await (await col.comments()).deleteMany({ post_id: { $in: ids } });
   } else if (action === "publish" || action === "draft") {
+    const waiting = action === "publish" ? await posts.find({ _id: { $in: ids }, review: { $in: ["pending", "rejected"] } }, { projection: { title: 1, writer_id: 1 } }).toArray() : [];
     await posts.updateMany({ _id: { $in: ids } }, { $set: { status: action === "publish" ? "active" : "draft", updated_at: new Date() } });
+    for (const p of waiting) {
+      await posts.updateOne({ _id: p._id }, { $set: { review: null, review_note: "", first_live_at: new Date() } });
+      await notifyWriter(p.writer_id, "approved", `${p.title} is approved and live now.`, `/studio/novels/${p._id}/`);
+    }
   } else if (action === "check") {
     const rows = await posts.find({ _id: { $in: ids } }, { projection: { read_online_url: 1 } }).toArray();
     for (const r of rows) {

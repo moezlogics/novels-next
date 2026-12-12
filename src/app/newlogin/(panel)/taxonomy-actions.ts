@@ -86,6 +86,9 @@ export async function deleteTerm(fd: FormData) {
   } else if (kind === "writers") {
     await (await col.writers()).deleteOne({ _id: id });
     await posts.updateMany({ writer_id: id }, { $set: { writer_id: null } });
+    // the writer's Studio login goes with the profile
+    await (await col.members()).deleteMany({ writer_id: id, created_by: "admin" });
+    await (await col.members()).updateMany({ writer_id: id }, { $set: { writer_id: null }, $inc: { sess_v: 1 } });
   } else {
     await (await col.series()).deleteOne({ _id: id });
     await posts.updateMany({ series_id: id }, { $set: { series_id: null, season_number: null } });

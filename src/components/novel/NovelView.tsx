@@ -10,7 +10,7 @@ import Comments from "./Comments";
 import { DownloadButton, EpisodeList, NovelTracker, ReadButton } from "./NovelClient";
 import { WhatsAppGlyph } from "../site/WhatsAppFab";
 import SaveButton from "./SaveButton";
-import { TextEpisodeList, TextReadButton } from "./TextEpisodes";
+import { TextReading } from "./TextEpisodes";
 import BookCard from "../site/BookCard";
 
 function RelCard({ p }: { p: { id: number; title: string; slug: string; image: string } }) {
@@ -33,6 +33,9 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
   const url = `${base}/${n.slug}/`;
   // "text" novels: episodes written on the site, read in our own reader (no Drive, no download)
   const text = n.read_mode === "text";
+  // scheduled episodes count once their time has passed (the browser re-checks on its own clock)
+  const asOf = Date.now();
+  const liveChapters = n.chapters.filter((c) => !c.soon || +new Date(c.at) <= asOf);
   const readId = text ? null : extractDriveId(n.read_online_url);
   const dl = { apiKey: s.google_api_key || "", size: n.pdf_size || 0, site: s.site_name };
   if (readId) {
@@ -56,7 +59,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
 
   return (
     <>
-      <JsonLd data={bookSchema(base, { ...n, writer: n.writer, facts: n.facts, episodes: text ? n.chapters : n.episodes }, coverText)} />
+      <JsonLd data={bookSchema(base, { ...n, writer: n.writer, facts: n.facts, episodes: text ? liveChapters : n.episodes }, coverText)} />
       <JsonLd data={breadcrumb(base, [...(n.category ? [{ name: n.category.name, path: `/${n.category.slug}/` }] : []), { name: n.title, path: `/${n.slug}/` }])} />
       {hasSeries ? (
         <JsonLd
@@ -129,11 +132,9 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
             </div>
 
             {text ? (
-              n.chapters.length ? (
-                <div className="sp-actions-wrap">
-                  <TextReadButton pid={n.id} chapters={n.chapters} />
-                </div>
-              ) : null
+              <div className="sp-actions-wrap">
+                <TextReading pid={n.id} novel={n.title} writer={n.writer?.name || ""} site={s.site_name || "Kitab Nagri"} chapters={n.chapters} asOf={asOf} />
+              </div>
             ) : n.read_online_url || n.download_url ? (
               <div className="sp-actions-wrap">
                 {readId ? (
@@ -173,11 +174,6 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
             {!text && n.episodes.length ? <EpisodeList pid={n.id} title={n.title} cover={cover} episodes={n.episodes} dl={{ site: s.site_name }} downloads={s.download_enabled !== false} /> : null}
           </div>
         </div>
-
-        {text ? (
-          // full width (on phones the column next to the cover is too narrow for episode names)
-          <TextEpisodeList pid={n.id} novel={n.title} writer={n.writer?.name || ""} site={s.site_name || "Kitab Nagri"} chapters={n.chapters} />
-        ) : null}
 
         <div className="sp-table-wrap">
           <table className="sp-table">
@@ -219,7 +215,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                   </tr>
                   <tr>
                     <td>Episodes</td>
-                    <td>{n.chapters.length || "Coming soon"}</td>
+                    <td>{liveChapters.length || "Coming soon"}</td>
                   </tr>
                 </>
               ) : null}

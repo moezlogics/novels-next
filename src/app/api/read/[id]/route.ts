@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getReadableChapter } from "@/lib/data";
+import { publishDue } from "@/lib/chapters";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const id = parseInt((await params).id, 10);
   const c = id > 0 ? await getReadableChapter(id) : null;
-  if (!c) return Response.json({ error: "gone" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  if (!c || "early" in c) return Response.json({ error: c ? "soon" : "gone" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  // its release time has passed but the minute timer has not flipped it yet → do it now
+  if (c.release) await publishDue().catch(() => 0);
 
   const key = randomBytes(24);
   const data = Buffer.from(c.body, "utf8");

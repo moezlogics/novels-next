@@ -2,127 +2,69 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import Ico from "../Icons";
-import { readDone, readProgress } from "@/lib/textProgress";
-import { readMinutes } from "@/lib/textBlocks";
+import { readProgress } from "@/lib/textProgress";
 import { loadUrduFont } from "@/lib/urduFont";
+import { releaseText, useEpisodes, type TimedEpisode } from "@/lib/episodeTime";
 
 const TextReader = dynamic(() => import("../reader/TextReader"), { ssr: false });
 
-export interface TextEpisode {
-  id: number;
-  title: string;
-  words: number;
-  at: string;
-}
+export type TextEpisode = TimedEpisode;
 
-const OPEN = "kn-text-open";
-const MOVED = "kn-text-moved"; // the reader closed: the place may have changed
-/** Touching "Read" already starts the reader code and the Urdu font, so the reader opens fast. */
+/** Touching a button already starts the reader code and the Urdu font, so the reader opens fast. */
 function warm() {
   void import("../reader/TextReader");
   void loadUrduFont();
 }
-const openAt = (i: number) => window.dispatchEvent(new CustomEvent(OPEN, { detail: i }));
 
-/** "Start reading" / "Continue · Episode 4" (this device remembers the place). */
-export function TextReadButton({ pid, chapters }: { pid: number; chapters: { id: number }[] }) {
-  const [cont, setCont] = useState<{ i: number; pct: number } | null>(null);
-  useEffect(() => {
-    const read = () => {
-      const p = readProgress(pid);
-      const i = p ? chapters.findIndex((c) => c.id === p.id) : -1;
-      setCont(i >= 0 && (i > 0 || p!.r > 0.02) ? { i, pct: Math.round(p!.r * 100) } : null);
-    };
-    read();
-    window.addEventListener(MOVED, read);
-    return () => window.removeEventListener(MOVED, read);
-  }, [pid, chapters]);
-  if (!chapters.length) return null;
-  return (
-    <button type="button" className="sp-btn sp-btn-read" onPointerEnter={warm} onTouchStart={warm} onFocus={warm} onClick={() => openAt(cont ? cont.i : 0)}>
-      <Ico name="read" /> {cont ? `Continue · Episode ${cont.i + 1}${cont.pct > 2 && cont.pct < 98 ? ` (${cont.pct}%)` : ""}` : "Start Reading Online"}
-    </button>
-  );
-}
-
-const SHOW = 10;
-
-/** The episodes of a text novel. Opens the site's own reader (no PDF, no download). */
-export function TextEpisodeList({ pid, novel, writer, site, chapters }: { pid: number; novel: string; writer: string; site: string; chapters: TextEpisode[] }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [all, setAll] = useState(chapters.length <= SHOW + 2);
-  const [done, setDone] = useState<number[]>([]);
-  const [at, setAt] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
+/**
+ * Text novel on its page: just "Start reading / Continue" and "Episodes". Everything else
+ * (the episode list, what is read, when the next one comes out) lives inside the reader.
+ */
+export function TextReading({ pid, novel, writer, site, chapters, asOf }: { pid: number; novel: string; writer: string; site: string; chapters: TimedEpisode[]; asOf: number }) {
+  const { live, upcoming, ready } = useEpisodes(chapters, asOf);
+  const [cont, setCont] = useState(-1); // episode to continue, -1 = not started
+  const [open, setOpen] = useState<{ i: number; list: boolean } | null>(null);
 
   const refresh = useCallback(() => {
-    setDone(readDone(pid));
-    setAt(readProgress(pid)?.id ?? null);
-  }, [pid]);
+    const p = readProgress(pid);
+    const i = p ? live.findIndex((c) => c.id === p.id) : -1;
+    setCont(i >= 0 && (i > 0 || p!.r > 0.02) ? i : -1);
+  }, [pid, live]);
+  useEffect(refresh, [refresh]);
 
+  // shared link to an episode: /novel/#ep-3 (only once it is out)
+  const hasLive = live.length > 0;
   useEffect(() => {
-    refresh();
-    setNow(Date.now());
-    const on = (e: Event) => setOpen((e as CustomEvent<number>).detail);
-    window.addEventListener(OPEN, on);
-    // shared link to an episode: /novel/#ep-3
     const m = /^#ep-(\d+)$/.exec(location.hash);
-    if (m && chapters.length) setOpen(Math.min(chapters.length, Math.max(1, +m[1])) - 1);
-    return () => window.removeEventListener(OPEN, on);
-  }, [chapters.length, refresh]);
+    if (hasLive && m && +m[1] >= 1 && +m[1] <= live.length) setOpen({ i: +m[1] - 1, list: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLive]);
 
   const onClose = useCallback(() => {
     setOpen(null);
     refresh();
-    window.dispatchEvent(new Event(MOVED));
   }, [refresh]);
 
-  if (!chapters.length) {
+  const next = upcoming[0];
+  if (!live.length) {
     return (
       <p className="sp-text-soon">
-        <Ico name="read" /> Episodes are coming soon. Save this novel to find it again.
+        <Ico name="read" />
+        {next && ready ? `Episode 1 comes out ${releaseText(next.at).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}.` : "The first episode is on its way."}
       </p>
     );
   }
-  const shown = all ? chapters : chapters.slice(0, SHOW);
   return (
-    <section className="sp-episodes sp-text-eps" aria-label="Episodes">
-      <h2 className="sp-episodes-title">
-        <Ico name="read" /> Episodes <span>({chapters.length})</span>
-        <small className="sp-text-tag">Online reading</small>
-      </h2>
-      <ol className="sp-episode-list">
-        {shown.map((c, i) => {
-          const isNew = now > 0 && now - new Date(c.at).getTime() < 4 * 86400000;
-          const state = at === c.id ? " is-current" : done.includes(c.id) ? " is-done" : "";
-          return (
-            <li key={c.id} className={`sp-episode${state}`}>
-              <span className="sp-episode-no">{done.includes(c.id) && at !== c.id ? "✓" : i + 1}</span>
-              <span className="sp-episode-name">
-                <span className="sp-ep-t" dir="auto">
-                  {c.title}
-                </span>
-                <small>
-                  {c.words ? `~${readMinutes(c.words)} min` : ""}
-                  {isNew ? <b className="sp-ep-new">New</b> : null}
-                  {at === c.id ? <b className="sp-ep-here">You are here</b> : null}
-                </small>
-              </span>
-              <span className="sp-episode-actions">
-                <button type="button" className="sp-ep-btn sp-ep-read" onPointerEnter={warm} onTouchStart={warm} onClick={() => setOpen(i)} aria-label={`Read ${c.title}`}>
-                  <Ico name="read" /> Read
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {!all ? (
-        <button type="button" className="sp-ep-more" onClick={() => setAll(true)}>
-          Show all {chapters.length} episodes
-        </button>
+    <>
+      <button type="button" className="sp-btn sp-btn-read" onPointerEnter={warm} onTouchStart={warm} onFocus={warm} onClick={() => setOpen({ i: Math.max(0, cont), list: false })}>
+        <Ico name="read" /> {cont >= 0 ? `Continue episode ${cont + 1}` : "Start reading"}
+      </button>
+      <button type="button" className="sp-btn sp-btn-dl" onPointerEnter={warm} onTouchStart={warm} onClick={() => setOpen({ i: Math.max(0, cont), list: true })}>
+        <i className="fa-solid fa-list-ul" aria-hidden="true"></i> Episodes ({live.length})
+      </button>
+      {open && live[open.i] ? (
+        <TextReader pid={pid} novel={novel} writer={writer} site={site} chapters={live} next={next && ready ? { n: next.n, at: next.at } : null} start={open.i} list={open.list} onClose={onClose} />
       ) : null}
-      {open != null ? <TextReader pid={pid} novel={novel} writer={writer} site={site} chapters={chapters} start={open} onClose={onClose} /> : null}
-    </section>
+    </>
   );
 }

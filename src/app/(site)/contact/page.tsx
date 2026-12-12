@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { normalizeHeadings } from "@/lib/utils";
 import type { Metadata } from "next";
 import { getSettings, siteUrl } from "@/lib/settings";
@@ -81,6 +82,16 @@ export default async function ContactPage() {
             <ContactForm />
           </div>
         </div>
+        <Link href="/publish-your-novel/" className="static-card static-card--wide contact-publish">
+          <span className="publish-ic">
+            <i className="fa-solid fa-feather-pointed"></i>
+          </span>
+          <span className="contact-publish-text">
+            <b>Are you a writer?</b>
+            <span>Publish your novel or afsana on {s.site_name || "Kitab Nagri"}, free.</span>
+          </span>
+          <span className="contact-publish-go">See how</span>
+        </Link>
         {s.contact_page_content?.trim() ? (
           <div className="static-card static-card--wide contact-extra">
             <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.contact_page_content) }} />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { textBlocks, readMinutes } from "@/lib/textBlocks";
 import { loadUrduFont, urduFontReady, watchUrduFont } from "@/lib/urduFont";
 import { markDone, readDone, readProgress, saveProgress } from "@/lib/textProgress";
+import { countdown, releaseText, useClock } from "@/lib/episodeTime";
 
 export interface TextChapter {
   id: number;
@@ -21,10 +22,10 @@ interface Prefs {
 }
 
 const THEMES: { k: Theme; label: string }[] = [
-  { k: "light", label: "Light" },
-  { k: "sepia", label: "Sepia" },
-  { k: "dark", label: "Dark" },
-  { k: "black", label: "Black" },
+  { k: "light", label: "White" },
+  { k: "sepia", label: "Paper" },
+  { k: "dark", label: "Dusk" },
+  { k: "black", label: "Night" },
 ];
 const SPACING = [
   { v: 1.85, label: "Tight" },
@@ -62,7 +63,7 @@ function getText(id: number): Promise<string> {
   if (!p) {
     p = fetch(`/api/read/${id}/`, { headers: { "x-kn-r": "1" }, credentials: "same-origin", cache: "no-store" })
       .then(async (r) => {
-        if (!r.ok) throw new Error(r.status === 404 ? "gone" : r.status === 429 ? "slow" : "net");
+        if (!r.ok) throw new Error(r.status === 429 ? "slow" : r.status === 404 ? ((await r.json().catch(() => ({}))) as { error?: string }).error || "gone" : "net");
         const j = (await r.json()) as { k: string; d: string };
         const k = b64(j.k);
         const d = b64(j.d);
@@ -86,6 +87,7 @@ function watermark(text: string, theme: Theme) {
 
 const ERR: Record<string, string> = {
   gone: "This episode is not available right now.",
+  soon: "This episode is not out yet. It opens at its release time.",
   slow: "Too many requests. Please wait a minute and try again.",
   net: "Could not load the episode. Check your internet and try again.",
 };
@@ -96,7 +98,9 @@ export default function TextReader({
   writer,
   site,
   chapters,
+  next: upcoming,
   start,
+  list = false,
   onClose,
 }: {
   pid: number;
@@ -104,7 +108,11 @@ export default function TextReader({
   writer: string;
   site: string;
   chapters: TextChapter[];
+  /** the next scheduled episode (not out yet): shown at the end of the latest one */
+  next?: { n: number; at: string } | null;
   start: number;
+  /** open with the episode list showing */
+  list?: boolean;
   onClose: () => void;
 }) {
   const [idx, setIdx] = useState(() => Math.min(Math.max(0, start), chapters.length - 1));
@@ -115,12 +123,13 @@ export default function TextReader({
   const [fontPct, setFontPct] = useState(0);
   const [waitFont, setWaitFont] = useState(!urduFontReady());
   const [bars, setBars] = useState(true);
-  const [panel, setPanel] = useState<"" | "list" | "settings">("");
+  const [panel, setPanel] = useState<"" | "list" | "settings">(list ? "list" : "");
   const [ratio, setRatio] = useState(0);
   const [shield, setShield] = useState(false);
   const [toast, setToast] = useState("");
   const [done, setDone] = useState<number[]>(() => readDone(pid));
   const [nonce, setNonce] = useState(0);
+  const clock = useClock(!!upcoming);
 
   const scroller = useRef<HTMLDivElement>(null);
   const ratioRef = useRef(0);
@@ -135,6 +144,20 @@ export default function TextReader({
   // never show the previous episode's text under the new title
   const text = ch ? (got && got.id === ch.id ? got.t : (texts.get(ch.id) ?? null)) : null;
   const blocks = useMemo(() => (text ? textBlocks(text) : []), [text]);
+
+  // per-episode reads for the writer's stats: once per episode per browser per day, after the text shows
+  const chId = ch?.id;
+  const shown = text !== null;
+  useEffect(() => {
+    if (!chId || !shown) return;
+    try {
+      const k = `kn_ep_${chId}`;
+      const today = new Date().toDateString();
+      if (localStorage.getItem(k) === today) return;
+      localStorage.setItem(k, today);
+    } catch {}
+    fetch("/api/track/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pid, ev: "ep", ch: chId }), keepalive: true }).catch(() => {});
+  }, [chId, shown, pid]);
 
   const say = useCallback((m: string) => {
     setToast(m);
@@ -356,16 +379,16 @@ export default function TextReader({
       </div>
       <header className="tr-top">
         <button className="tr-ib" onClick={close} aria-label="Close reader" title="Close (Esc)">
-          <i className="fa-solid fa-arrow-left"></i>
+          <i className="fa-solid fa-chevron-left"></i>
         </button>
         <div className="tr-ttl">
-          <b>{ch.title}</b>
+          <b dir="auto">{novel}</b>
           <small>
-            {novel} · {idx + 1}/{chapters.length}
+            Episode {idx + 1} of {chapters.length}
           </small>
         </div>
         <button className="tr-ib" onClick={() => setPanel(panel === "list" ? "" : "list")} aria-label="All episodes" title="All episodes">
-          <i className="fa-solid fa-list-ol"></i>
+          <i className="fa-solid fa-list-ul"></i>
         </button>
         <button className="tr-ib tr-aa" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Reading settings" title="Reading settings">
           Aa
@@ -380,15 +403,13 @@ export default function TextReader({
           style={{ fontSize: `${prefs.size}px`, lineHeight: prefs.lh, backgroundImage: wm } as React.CSSProperties}
         >
           <header className="tr-head" dir="ltr">
-            <span className="tr-kick">
-              Episode {idx + 1} of {chapters.length}
-              {ch.words ? ` · ~${readMinutes(ch.words)} min read` : ""}
-            </span>
+            <span className="tr-kick">Episode {idx + 1}</span>
             <h1 dir="auto">{ch.title}</h1>
             <span className="tr-by" dir="auto">
               {novel}
-              {writer ? ` · ${writer}` : ""}
+              {writer ? <span> by {writer}</span> : null}
             </span>
+            {ch.words ? <span className="tr-len">{readMinutes(ch.words)} min read</span> : null}
           </header>
 
           {err ? (
@@ -407,23 +428,27 @@ export default function TextReader({
             </div>
           ) : (
             <div className="tr-text">
-              {blocks.map((b, i) => (b.k === "br" ? <div key={i} className="tr-br" aria-hidden="true">✦ ✦ ✦</div> : b.k === "h" ? <h2 key={i}>{b.t}</h2> : <p key={i}>{b.t}</p>))}
+              {blocks.map((b, i) => (b.k === "br" ? <div key={i} className="tr-br" aria-hidden="true"><i /><i /><i /></div> : b.k === "h" ? <h2 key={i}>{b.t}</h2> : <p key={i}>{b.t}</p>))}
             </div>
           )}
 
           {ready && !err ? (
             <footer className="tr-end" dir="ltr">
-              <p className="tr-done">
-                <i className="fa-solid fa-circle-check"></i> Episode {idx + 1} complete
-              </p>
+              <p className="tr-done">End of episode {idx + 1}</p>
               {next ? (
                 <button className="tr-btn tr-next" onClick={() => go(idx + 1)}>
-                  <span>Next episode</span>
+                  <span>Episode {idx + 2}</span>
                   <b dir="auto">{next.title}</b>
-                  <i className="fa-solid fa-arrow-right"></i>
+                  <i className="fa-solid fa-chevron-right"></i>
                 </button>
+              ) : upcoming ? (
+                <div className="tr-soon" role="status">
+                  <span>You are up to date. Episode {upcoming.n} comes out</span>
+                  <b>{releaseText(upcoming.at, clock)}</b>
+                  <small>{countdown(+new Date(upcoming.at) - clock)}</small>
+                </div>
               ) : (
-                <p className="tr-latest">You have read the latest episode. New episodes will appear here.</p>
+                <p className="tr-latest">You are up to date. New episodes will show here when they come out.</p>
               )}
               <div className="tr-end-row">
                 {prev ? (
@@ -432,11 +457,11 @@ export default function TextReader({
                   </button>
                 ) : null}
                 <button className="tr-btn tr-ghost" onClick={() => setPanel("list")}>
-                  <i className="fa-solid fa-list-ol"></i> All episodes
+                  <i className="fa-solid fa-list-ul"></i> All episodes
                 </button>
               </div>
               <small className="tr-copy">
-                © {writer || novel} · {site}. This text is for reading on {site} only: copying or re-posting is not allowed.
+                © {writer || novel}, {site}. For reading on {site} only. Copying or re-posting is not allowed.
               </small>
             </footer>
           ) : null}
@@ -445,10 +470,15 @@ export default function TextReader({
 
       <nav className="tr-bot" aria-label="Episodes">
         <button className="tr-nav" onClick={() => go(idx - 1)} disabled={!prev} aria-label="Previous episode">
-          <i className="fa-solid fa-chevron-left"></i> <span>Prev</span>
+          <i className="fa-solid fa-chevron-left"></i> <span>Previous</span>
         </button>
-        <button className="tr-mid" onClick={() => setPanel("list")}>
-          Episode {idx + 1}/{chapters.length} · {Math.round(ratio * 100)}%
+        <button className="tr-mid" onClick={() => setPanel("list")} aria-label={`Episode ${idx + 1} of ${chapters.length}, ${Math.round(ratio * 100)}% read. Open the episode list`}>
+          <span className="tr-mid-t">
+            {idx + 1} <small>/ {chapters.length}</small>
+          </span>
+          <span className="tr-mid-bar">
+            <i style={{ transform: `scaleX(${ratio})` }} />
+          </span>
         </button>
         <button className="tr-nav" onClick={() => go(idx + 1)} disabled={!next} aria-label="Next episode">
           <span>Next</span> <i className="fa-solid fa-chevron-right"></i>
@@ -478,30 +508,39 @@ export default function TextReader({
                     </button>
                   </li>
                 ))}
+                {upcoming ? (
+                  <li className="tr-list-soon">
+                    <span className="tr-n">
+                      <i className="fa-regular fa-clock"></i>
+                    </span>
+                    <span className="tr-lt">
+                      Episode {upcoming.n} comes out {releaseText(upcoming.at, clock).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}
+                      <small>{countdown(+new Date(upcoming.at) - clock)}</small>
+                    </span>
+                  </li>
+                ) : null}
               </ol>
             ) : (
               <div className="tr-set">
-                <div className="tr-set-row">
-                  <span>Theme</span>
-                  <div className="tr-themes">
+                <div className="tr-set-row tr-set-col">
+                  <div className="tr-themes" role="group" aria-label="Page colour">
                     {THEMES.map((t) => (
-                      <button key={t.k} className={`tr-sw tr-sw-${t.k}${prefs.theme === t.k ? " on" : ""}`} onClick={() => update({ theme: t.k })} aria-pressed={prefs.theme === t.k}>
-                        {t.label}
+                      <button key={t.k} className={`tr-sw tr-sw-${t.k}${prefs.theme === t.k ? " on" : ""}`} onClick={() => update({ theme: t.k })} aria-pressed={prefs.theme === t.k} aria-label={`${t.label} page`}>
+                        <span>Aa</span>
+                        <small>{t.label}</small>
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="tr-set-row">
-                  <span>Text size</span>
+                <div className="tr-set-row tr-set-col">
                   <div className="tr-size">
-                    <button className="tr-ib" onClick={() => update({ size: Math.max(16, prefs.size - 2) })} aria-label="Smaller text" disabled={prefs.size <= 16}>
-                      <i className="fa-solid fa-minus"></i>
+                    <button className="tr-ib tr-a-sm" onClick={() => update({ size: Math.max(16, prefs.size - 2) })} aria-label="Smaller text" disabled={prefs.size <= 16}>
+                      A
                     </button>
                     <input type="range" min={16} max={40} step={1} value={prefs.size} onChange={(e) => update({ size: +e.target.value })} aria-label="Text size" />
-                    <button className="tr-ib" onClick={() => update({ size: Math.min(40, prefs.size + 2) })} aria-label="Bigger text" disabled={prefs.size >= 40}>
-                      <i className="fa-solid fa-plus"></i>
+                    <button className="tr-ib tr-a-lg" onClick={() => update({ size: Math.min(40, prefs.size + 2) })} aria-label="Bigger text" disabled={prefs.size >= 40}>
+                      A
                     </button>
-                    <b>{prefs.size}</b>
                   </div>
                 </div>
                 <div className="tr-set-row">
