@@ -1,4 +1,5 @@
 "use server";
+import { cleanSocials } from "@/lib/socials";
 import { col, nextId } from "@/lib/db";
 import { back, bustSite, imageFrom, int, requireAdmin, str } from "@/lib/admin";
 import { slugify } from "@/lib/utils";
@@ -58,7 +59,7 @@ export async function saveTerm(fd: FormData) {
   } else if (kind === "writers") {
     await (await col.writers()).updateOne(
       { _id: id },
-      { $set: { name, slug, bio: str(fd, "description"), short_bio: str(fd, "short_bio", 600), profile_pic: await imageFrom(fd, "image", name), meta_title: str(fd, "meta_title", 255), meta_description: str(fd, "meta_description", 500) } },
+      { $set: { name, slug, bio: str(fd, "description"), short_bio: str(fd, "short_bio", 600), socials: cleanSocials((k) => str(fd, `social_${k}`, 300)), profile_pic: await imageFrom(fd, "image", name), meta_title: str(fd, "meta_title", 255), meta_description: str(fd, "meta_description", 500) } },
     );
   } else {
     await (await col.series()).updateOne({ _id: id }, { $set: { name, slug } });

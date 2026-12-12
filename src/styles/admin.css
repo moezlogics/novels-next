@@ -184,3 +184,16 @@
 .iseo-row b{display:block;font-size:.84rem;font-weight:600}
 .iseo-row small{display:block;font-size:.76rem;opacity:.7}
 .iseo-row.err b{color:#fca5a5}
+
+/* Novel editor: PDF / links or text episodes */
+.pf-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.pf-mode label{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--a-line);border-radius:12px;background:var(--a-panel);cursor:pointer;transition:border-color .15s,background .15s}
+.pf-mode label i{color:var(--a-acc);font-size:1.1rem}
+.pf-mode label small{color:var(--a-mut);font-size:.76rem;line-height:1.4}
+.pf-mode input{position:absolute;opacity:0;pointer-events:none}
+.pf-mode label:has(input:checked){border-color:var(--a-acc);background:rgba(108,200,50,.1);box-shadow:0 0 0 1px var(--a-acc) inset}
+.pf-mode label:has(input:focus-visible){outline:2px solid var(--a-acc);outline-offset:2px}
+.pf-text{display:none}
+form:has(input[name=read_mode][value=text]:checked) .pf-file{display:none}
+form:has(input[name=read_mode][value=text]:checked) .pf-text{display:block}
+@media (max-width:560px){.pf-mode{grid-template-columns:1fr}}

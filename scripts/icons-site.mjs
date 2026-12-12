@@ -14,7 +14,7 @@ const src = path.join(root, "src");
 const full = fs.readFileSync(path.join(src, "styles/icons.css"), "utf8").replace(/^\/\*[\s\S]*?\*\/\n?/, "");
 
 /** Files shared by every public section (layout shell, header, footer, nav, reader). */
-const shared = ["components/HtmlShell.tsx", "components/Icons.tsx", "components/site", "components/reader", "components/useMe.ts", "styles/critical.css", "styles/style.css", "styles/mobile_nav.css"];
+const shared = ["lib/socials.ts", "components/HtmlShell.tsx", "components/Icons.tsx", "components/site", "components/reader", "components/useMe.ts", "styles/critical.css", "styles/style.css", "styles/mobile_nav.css"];
 const sections = {
   site: ["app/(site)", "components/novel", "styles/single.css", "styles/index.css", "styles/drive-reader.css"],
   shop: ["app/(shop)", "components/shop", "styles/shop.css", "styles/single.css"],

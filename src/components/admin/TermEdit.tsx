@@ -4,6 +4,8 @@ import { Flash, ImageField, RichText, SeoBox, Submit } from "./Fields";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { getArchive } from "@/lib/data";
 import { TERM_TEMPLATES, termDescription, termTitle } from "@/lib/termSeo";
+import { SOCIALS } from "@/lib/socials";
+import type { WriterSocials } from "@/lib/types";
 
 export default async function TermEdit({
   kind,
@@ -12,7 +14,7 @@ export default async function TermEdit({
   err,
 }: {
   kind: "categories" | "writers" | "series";
-  term: { id: number; name: string; slug: string; h1?: string; description?: string; short_bio?: string; image?: string; meta_title?: string; meta_description?: string };
+  term: { id: number; name: string; slug: string; h1?: string; description?: string; short_bio?: string; image?: string; meta_title?: string; meta_description?: string; socials?: WriterSocials };
   ok?: string;
   err?: string;
 }) {
@@ -64,6 +66,26 @@ export default async function TermEdit({
                 </div>
               ) : null}
             </div>
+            {kind === "writers" ? (
+              <div className="a-card">
+                <h3>
+                  <i className="fa-solid fa-share-nodes"></i> Social accounts
+                </h3>
+                <p className="a-muted" style={{ fontSize: ".8rem", marginTop: 0 }}>
+                  Shown as icons on the writer page (links are nofollow) and given to Google as the writer&apos;s profiles. Leave empty to hide. For Instagram, TikTok and X you can also type just @name.
+                </p>
+                <div className="a-grid a-g2">
+                  {SOCIALS.map((x) => (
+                    <div className="a-field" key={x.k}>
+                      <label>
+                        <i className={x.icon}></i> {x.label}
+                      </label>
+                      <input type="text" inputMode="url" name={`social_${x.k}`} defaultValue={term.socials?.[x.k] || ""} placeholder={x.ph} maxLength={300} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {kind !== "series" ? (
               <div className="a-card">
                 <h3>

@@ -53,10 +53,12 @@ export default function DriveReader({ pid, items, requested, title, cover, total
   const [loadedNonce, setLoadedNonce] = useState(-1);
   const [slow, setSlow] = useState(false);
   const [bigBar, setBigBar] = useState(true);
+  const [helpChip, setHelpChip] = useState(false);
+  const [help, setHelp] = useState(false);
   const big = size > 25 * 1048576 || totalPages > 900;
   const mb = size ? Math.round(size / 1048576) : 0;
   const panelOpen = useRef(false);
-  panelOpen.current = sheet || notes;
+  panelOpen.current = sheet || notes || help;
   const noteTimer = useRef(0);
   const dirty = useRef(false);
   const driveId = (items[part] || items[0]).driveId;
@@ -85,6 +87,16 @@ export default function DriveReader({ pid, items, requested, title, cover, total
       alive = false;
     };
   }, [visible, pid]);
+  // a few seconds after opening, offer help in case Google shows a cookies / sign-in page instead of the novel
+  useEffect(() => {
+    if (!visible) {
+      setHelpChip(false);
+      return;
+    }
+    const t = setTimeout(() => setHelpChip(true), 7000);
+    return () => clearTimeout(t);
+  }, [visible, nonce]);
+
   useEffect(() => {
     if (!visible) return;
     setSlow(false);
@@ -141,6 +153,7 @@ export default function DriveReader({ pid, items, requested, title, cover, total
       if (panelOpen.current) {
         setSheet(false);
         setNotes(false);
+        setHelp(false);
         return;
       }
       if (location.hash === "#read") history.back();
@@ -212,14 +225,16 @@ export default function DriveReader({ pid, items, requested, title, cover, total
 
       <div className="dr-stage">
         {/* Google's official embed, exactly as on any site: fastest for every size of PDF */}
-        {/* sandbox without "allow-popups": links inside the PDF cannot open new tabs or other sites */}
+        {/* sandbox without "allow-popups": links inside the PDF cannot open new tabs or other sites.
+            "storage-access": when the browser blocks third-party cookies, Google shows an
+            "Allow cookies" button; this lets that button ask the browser for permission. */}
         <iframe
           key={nonce}
           className="dr-frame"
           src={drivePreviewUrl(driveId)}
           title={title}
-          allow="autoplay; fullscreen"
-          sandbox="allow-scripts allow-same-origin allow-downloads"
+          allow="autoplay; fullscreen; storage-access"
+          sandbox="allow-scripts allow-same-origin allow-downloads allow-storage-access-by-user-activation"
           onLoad={() => {
             const n = nonce;
             setTimeout(() => setLoadedNonce(n), big ? 6000 : 2500);
@@ -253,10 +268,50 @@ export default function DriveReader({ pid, items, requested, title, cover, total
             </button>
           </div>
         ) : null}
+        {visible && helpChip && !(big && bigBar) ? (
+          <button className="dr-helpchip" onClick={() => setHelp(true)}>
+            <i className="fa-solid fa-circle-info"></i> Not opening?
+          </button>
+        ) : null}
         <button className="dr-pill" onClick={() => setFocus(false)} aria-label="Show controls" title="Show controls">
           <i className="fa-solid fa-eye"></i>
         </button>
       </div>
+
+      {help ? (
+        <>
+          <div className="dr-sheet-bg" onClick={() => setHelp(false)} />
+          <div className="dr-sheet" role="dialog" aria-label="Novel not opening">
+            <div className="dr-notes-head">
+              <h3>Novel not opening?</h3>
+              <button className="dr-btn" onClick={() => setHelp(false)} aria-label="Close">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <p className="dr-note">
+              If Google asks for cookies, tap <b>Allow cookies</b> on that page. If it still says it can&apos;t open (private/incognito mode or strict privacy settings), use one of these:
+            </p>
+            <div className="dr-help-actions">
+              <a className="dr-help-btn" href={`https://drive.google.com/file/d/${encodeURIComponent(driveId)}/view`} target="_blank" rel="noopener noreferrer" onClick={() => setHelp(false)}>
+                <i className="fa-solid fa-arrow-up-right-from-square"></i> Open in Google Drive
+              </a>
+              {onDownload ? (
+                <button
+                  className="dr-help-btn alt"
+                  onClick={() => {
+                    onDownload(driveId);
+                    setHelp(false);
+                    setToast("Preparing your download… it starts by itself in a few seconds.");
+                  }}
+                >
+                  <i className="fa-solid fa-download"></i> Download PDF
+                </button>
+              ) : null}
+            </div>
+            <p className="dr-note">After opening it once in Google Drive, the reader here usually works again for every novel.</p>
+          </div>
+        </>
+      ) : null}
 
       {notes ? (
         <>

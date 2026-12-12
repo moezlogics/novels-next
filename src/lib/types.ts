@@ -17,6 +17,8 @@ export interface Post {
   read_online_url: string;
   pdf_size?: number; // bytes of the Drive PDF (filled automatically)
   episodes?: Episode[]; // novels published in episodes / parts
+  /** "text" = episodes written on the site and read in our own text reader (no PDF, no download). */
+  read_mode?: "file" | "text";
   download_url: string;
   file_size: string;
   file_type: string;
@@ -42,6 +44,23 @@ export interface Episode {
   title: string;
   links: EpisodeLink[];
 }
+
+/** One episode of a novel written on the site (read in the text reader). */
+export interface Chapter {
+  _id: number;
+  post_id: number;
+  order: number;
+  title: string;
+  body: string; // plain text: one paragraph per line, "***" = scene break, "## x" = heading
+  words: number;
+  status: "published" | "draft";
+  created_at: Date;
+  updated_at: Date;
+  published_at?: Date | null;
+}
+
+export type SocialKey = "facebook" | "instagram" | "youtube" | "tiktok" | "x" | "threads" | "telegram" | "whatsapp" | "pinterest" | "website";
+export type WriterSocials = Partial<Record<SocialKey, string>>;
 
 export interface Category {
   _id: number;
@@ -71,6 +90,7 @@ export interface Writer {
   bio: string;
   short_bio: string;
   profile_pic: string;
+  socials?: WriterSocials; // the writer's own accounts (shown on the writer page, nofollow)
   meta_title: string;
   meta_description: string;
 }

@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: security },
+      // fonts never change under the same name (new version = new file name): cache for a year
+      { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // the community is for members, never for search engines
       { source: "/community/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/community", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },

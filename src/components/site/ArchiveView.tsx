@@ -6,7 +6,8 @@ import { categorySchemas, writerSchemas } from "@/lib/seo";
 import { getSettings, siteUrl } from "@/lib/settings";
 import JsonLd from "../JsonLd";
 import BookCard from "./BookCard";
-import { normalizeHeadings } from "@/lib/utils";
+import { normalizeHeadings, thumbUrl } from "@/lib/utils";
+import { socialList } from "@/lib/socials";
 import LoadMore from "./LoadMore";
 
 export default async function ArchiveView({ kind, id, search, page = 1 }: { kind: "category" | "writer" | "search"; id?: number; search?: string; page?: number }) {
@@ -45,10 +46,16 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
   if (cat) {
     const it = cat.image ? (await getImageText([cat.image]))[cat.image] : null;
     schema = categorySchemas(base, s, { name: cat.name, heading: cat.h1 || "", slug: cat.slug, description: cat.description, image: cat.image }, { novels: items, total, imageText: it });
-  } else if (writer) {
+  }
+  let writerGenres: string[] = [];
+  let writerPicAlt = "";
+  if (writer) {
     const [it, genres] = await Promise.all([writer.profile_pic ? getImageText([writer.profile_pic]) : Promise.resolve({} as Awaited<ReturnType<typeof getImageText>>), getWriterGenres(writer.id)]);
     schema = writerSchemas(base, s, { ...writer, facts: writer.facts as Parameters<typeof writerSchemas>[2]["facts"] }, { novels: items, total, genres: genres.names, created: genres.first, modified: genres.last, imageText: writer.profile_pic ? it[writer.profile_pic] : null });
+    writerGenres = genres.names.slice(0, 3);
+    writerPicAlt = (writer.profile_pic && it[writer.profile_pic]?.alt) || `${writer.name}, Urdu novelist`;
   }
+  const socials = writer ? socialList(writer.socials) : [];
   const query = new URLSearchParams();
   if (filter.categoryId) query.set("category", String(filter.categoryId));
   if (filter.writerId) query.set("writer", String(filter.writerId));
@@ -64,6 +71,41 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
           <RoundCarousel items={rail} active={slug} label={kind === "writer" ? "Writers" : "Categories"} />
         </div>
       ) : null}
+      {writer ? (
+        <div className="wr-head-wrap">
+          <div className="global-container wr-head">
+            {writer.profile_pic ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="wr-av" src={thumbUrl(writer.profile_pic, 200)} alt={writerPicAlt} width={88} height={88} decoding="async" />
+            ) : (
+              <span className="wr-av wr-av-l" aria-hidden="true">
+                {writer.name.trim().charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="wr-info">
+              <h1>{heading}</h1>
+              <p className="wr-meta">
+                {page > 1 ? `Page ${page} of ${totalPages} · ` : ""}
+                {total} {total === 1 ? "novel" : "novels"}
+                {writerGenres.length ? ` · ${writerGenres.join(", ")}` : ""}
+              </p>
+              {page === 1 && writer.short_bio ? <p className="wr-bio">{writer.short_bio}</p> : null}
+              {socials.length ? (
+                <ul className="wr-social" aria-label={`${writer.name} on social media`}>
+                  {socials.map((x) => (
+                    <li key={x.k}>
+                      <a href={x.url} target="_blank" rel="nofollow noopener noreferrer external" className={`wr-s wr-s-${x.k}`} title={`${writer.name} on ${x.label}`} aria-label={`${writer.name} on ${x.label}`}>
+                        <i className={x.icon} aria-hidden="true"></i>
+                        <span>{x.label.replace(/ \(.*\)$/, "").replace(/ channel$/, "")}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="py-8 bg-slate-50/50 border-b border-slate-100/80">
         <div className="global-container">
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900" style={{ margin: 0 }}>
@@ -81,6 +123,7 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
           ) : null}
         </div>
       </div>
+      )}
 
       {foundWriters.length ? (
         <section className="global-container search-writers" aria-label="Writers">

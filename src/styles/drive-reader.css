@@ -103,3 +103,11 @@ body.reader-open .site-mobile-nav{display:none!important}
 .dr .dr-bigbar-dl{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:9px;background:#f59e0b;color:#111827!important;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}
 .dr .dr-bigbar-x{flex:none;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#cbd5e1!important;cursor:pointer}
 .dr-focus .dr-bigbar{display:none}
+
+/* "Not opening?" help */
+.dr .dr-helpchip{position:absolute;right:10px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:3;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(17,24,39,.85);color:#f8fafc!important;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.dr-focus .dr-helpchip{display:none}
+.dr .dr-help-actions{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.dr .dr-help-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:12px;border:0;background:#f59e0b;color:#111827!important;font:inherit;font-size:.92rem;font-weight:800;text-decoration:none;cursor:pointer}
+.dr .dr-help-btn.alt{background:#273244;color:#fff!important}
+.dr .dr-help-btn i{color:inherit!important}

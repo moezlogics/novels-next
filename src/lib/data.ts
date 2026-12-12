@@ -170,6 +170,20 @@ export const resolveSlug = unstable_cache(
   TAGS,
 );
 
+// ── Text episode (reader API) ───────────────────────────────
+/** One live text episode of a live "text" novel — null for drafts, deleted or PDF-mode novels. */
+export const getReadableChapter = unstable_cache(
+  async (id: number): Promise<{ id: number; pid: number; title: string; body: string } | null> => {
+    const c = await (await col.chapters()).findOne({ _id: id, status: "published" });
+    if (!c) return null;
+    const p = await (await col.posts()).findOne({ _id: c.post_id, status: "active" }, { projection: { read_mode: 1 } });
+    if (!p || p.read_mode !== "text") return null;
+    return { id: c._id, pid: c.post_id, title: c.title, body: c.body };
+  },
+  ["readable-chapter-v1"],
+  TAGS,
+);
+
 // ── Single novel ─────────────────────────────────────────────
 export interface NovelDetail {
   id: number;
@@ -179,6 +193,9 @@ export interface NovelDetail {
   image: string;
   read_online_url: string;
   episodes: { title: string; links: { url: string; label: string; driveId: string }[] }[];
+  /** "text" = episodes are read in the site's own text reader (no PDF / download). */
+  read_mode: "file" | "text";
+  chapters: { id: number; title: string; words: number; at: string }[];
   pdf_size: number;
   download_url: string;
   file_size: string;
@@ -206,11 +223,15 @@ export const getNovel = unstable_cache(
   async (id: number): Promise<NovelDetail | null> => {
     const p = await (await col.posts()).findOne({ _id: id });
     if (!p) return null;
-    const [writer, cats, series, product] = await Promise.all([
+    const textMode = p.read_mode === "text";
+    const [writer, cats, series, product, chapterDocs] = await Promise.all([
       p.writer_id ? (await col.writers()).findOne({ _id: p.writer_id }) : null,
       (await col.categories()).find({ _id: { $in: p.category_ids || [] } }, { projection: { name: 1, slug: 1 } }).toArray(),
       p.series_id ? (await col.series()).findOne({ _id: p.series_id }) : null,
       (await col.products()).findOne({ post_id: p._id, status: "active" }, { projection: { slug: 1, price: 1, sale_price: 1, stock: 1 } }),
+      textMode
+        ? (await col.chapters()).find({ post_id: p._id, status: "published" }, { projection: { title: 1, words: 1, published_at: 1, created_at: 1 } }).sort({ order: 1, _id: 1 }).toArray()
+        : [],
     ]);
     const catById = new Map(cats.map((c) => [c._id, c]));
     const categories = (p.category_ids || []).map((cid) => catById.get(cid)).filter(Boolean).map((c) => ({ name: c!.name, slug: c!.slug }));
@@ -254,6 +275,8 @@ export const getNovel = unstable_cache(
       episodes: (p.episodes || [])
         .map((e, i) => ({ title: e.title || `Episode ${i + 1}`, links: (e.links || []).filter((l) => l?.url).map((l) => ({ url: l.url, label: l.label || "", driveId: extractDriveId(l.url) || "" })) }))
         .filter((e) => e.links.length),
+      read_mode: textMode ? "text" : "file",
+      chapters: chapterDocs.map((c, i) => ({ id: c._id, title: c.title || `Episode ${i + 1}`, words: c.words || 0, at: new Date(c.published_at || c.created_at).toISOString() })),
       pdf_size: p.pdf_size || 0,
       download_url: p.download_url || "",
       file_size: p.file_size || "",
@@ -362,10 +385,10 @@ export const getWriter = unstable_cache(
   async (id: number) => {
     const w = await (await col.writers()).findOne({ _id: id });
     return w
-      ? { id: w._id, name: w.name, slug: w.slug, bio: w.bio || "", short_bio: w.short_bio || "", profile_pic: w.profile_pic || "", meta_title: w.meta_title || "", meta_description: w.meta_description || "", facts: (w.facts?.data || {}) as Record<string, unknown> }
+      ? { id: w._id, name: w.name, slug: w.slug, bio: w.bio || "", short_bio: w.short_bio || "", profile_pic: w.profile_pic || "", meta_title: w.meta_title || "", meta_description: w.meta_description || "", socials: w.socials || {}, facts: (w.facts?.data || {}) as Record<string, unknown> }
       : null;
   },
-  ["writer-v2"],
+  ["writer-v3"],
   TAGS,
 );
 

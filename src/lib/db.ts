@@ -40,6 +40,7 @@ async function coll<D extends Document>(name: string): Promise<Collection<D>> {
 
 export const col = {
   posts: () => coll<T.Post>("posts"),
+  chapters: () => coll<T.Chapter>("chapters"),
   categories: () => coll<T.Category>("categories"),
   writers: () => coll<T.Writer>("writers"),
   series: () => coll<T.Series>("series"),
@@ -123,6 +124,7 @@ async function ensureIndexes(db: Db) {
       { key: { series_id: 1, season_number: 1 } },
       { key: { title: "text", description: "text" }, weights: { title: 10, description: 1 }, name: "post_text" },
     ]),
+    db.collection("chapters").createIndex({ post_id: 1, order: 1 }),
     db.collection("categories").createIndex({ slug: 1 }, { unique: true }),
     db.collection("writers").createIndex({ slug: 1 }, { unique: true }),
     db.collection("series").createIndex({ slug: 1 }, { unique: true }),

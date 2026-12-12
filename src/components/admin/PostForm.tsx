@@ -4,6 +4,8 @@ import { CategoryPicker, ConfirmButton, ImageField, RichText, SeoBox, SlugInput,
 import DriveTools from "./DriveTools";
 import EpisodesEditor from "./EpisodesEditor";
 import RelatedPicker from "./RelatedPicker";
+import TextEpisodesManager from "./TextEpisodesManager";
+import { chapterRows } from "@/lib/chapters";
 import { savePost, deletePost } from "@/app/newlogin/(panel)/posts/actions";
 import { siteUrl } from "@/lib/settings";
 
@@ -24,8 +26,10 @@ function slugHelp(p?: Post | null) {
     : "You can still change this link freely: the novel is a draft or new, so no redirect is made.";
 }
 
-export default function PostForm({ post, cats, writers, series }: { post?: Post | null; cats: { id: number; name: string }[]; writers: { id: number; name: string }[]; series: { id: number; name: string }[] }) {
+export default async function PostForm({ post, cats, writers, series }: { post?: Post | null; cats: { id: number; name: string }[]; writers: { id: number; name: string }[]; series: { id: number; name: string }[] }) {
   const p = post;
+  const chapters = p ? await chapterRows(p._id) : [];
+  const textMode = p?.read_mode === "text";
   return (
     <>
       <form action={savePost}>
@@ -46,8 +50,35 @@ export default function PostForm({ post, cats, writers, series }: { post?: Post 
 
             <div className="a-card">
               <h3>
-                <i className="fa-solid fa-file-pdf"></i> Read &amp; Download (Google Drive)
+                <i className="fa-solid fa-book-open"></i> How readers get this novel
               </h3>
+              <div className="pf-mode" role="radiogroup" aria-label="Reading mode">
+                <label>
+                  <input type="radio" name="read_mode" value="file" defaultChecked={!textMode} />
+                  <i className="fa-solid fa-file-pdf"></i>
+                  <b>PDF / links</b>
+                  <small>Google Drive or other links: complete novel or parts. Read + download.</small>
+                </label>
+                <label>
+                  <input type="radio" name="read_mode" value="text" defaultChecked={textMode} />
+                  <i className="fa-solid fa-book-open-reader"></i>
+                  <b>Online reader (text episodes)</b>
+                  <small>Write or paste Urdu episodes here. Read only on the site, no download.</small>
+                </label>
+              </div>
+              <div className="pf-text">
+                {p ? (
+                  <TextEpisodesManager postId={p._id} initial={chapters} />
+                ) : (
+                  <p className="a-muted" style={{ fontSize: ".88rem" }}>
+                    Press <b>Publish</b> (or save as Draft) first. Then you can add the episodes here.
+                  </p>
+                )}
+                <small className="a-muted" style={{ display: "block" }}>
+                  When the novel is complete, choose <b>PDF / links</b> and add the Drive link: the text episodes leave the site (they stay saved here).
+                </small>
+              </div>
+              <div className="pf-file">
               <div className="a-field">
                 <label>Read Online URL</label>
                 <input type="url" name="read_online_url" defaultValue={p?.read_online_url} placeholder="https://drive.google.com/file/d/…/view" />
@@ -76,6 +107,7 @@ export default function PostForm({ post, cats, writers, series }: { post?: Post 
                 </div>
               </div>
               <DriveTools />
+              </div>
             </div>
 
             <div className="a-card">

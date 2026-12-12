@@ -233,7 +233,7 @@ export function bookSchema(
 export function writerSchemas(
   base: string,
   s: Settings,
-  w: { name: string; slug: string; bio: string; short_bio: string; profile_pic: string; facts?: WriterFactsLite },
+  w: { name: string; slug: string; bio: string; short_bio: string; profile_pic: string; facts?: WriterFactsLite; socials?: Record<string, string | undefined> },
   extra: { novels: { title: string; slug: string; image: string }[]; total: number; genres: string[]; created?: string; modified?: string; imageText?: ImgText },
 ) {
   const url = `${base}/${w.slug}/`;
@@ -257,7 +257,11 @@ export function writerSchemas(
     ...(f.homeLocation ? { homeLocation: { "@type": "Place", name: f.homeLocation } } : {}),
     ...(nonEmpty(f.alumniOf) ? { alumniOf: f.alumniOf!.map((x) => ({ "@type": "EducationalOrganization", name: x })) } : {}),
     ...(nonEmpty(f.award) ? { award: f.award } : {}),
-    ...(nonEmpty(f.sameAs) ? { sameAs: f.sameAs } : {}),
+    ...(() => {
+      // the writer's own accounts (admin) + profiles found in the bio
+      const same = [...new Set([...Object.values(w.socials || {}).filter((x): x is string => !!x), ...(f.sameAs || [])])];
+      return same.length ? { sameAs: same } : {};
+    })(),
     ...(extra.total ? { agentInteractionStatistic: { "@type": "InteractionCounter", interactionType: "https://schema.org/WriteAction", userInteractionCount: extra.total } } : {}),
     mainEntityOfPage: { "@id": `${url}#profilepage` },
   };

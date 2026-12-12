@@ -10,6 +10,7 @@ import Comments from "./Comments";
 import { DownloadButton, EpisodeList, NovelTracker, ReadButton } from "./NovelClient";
 import { WhatsAppGlyph } from "../site/WhatsAppFab";
 import SaveButton from "./SaveButton";
+import { TextEpisodeList, TextReadButton } from "./TextEpisodes";
 import BookCard from "../site/BookCard";
 
 function RelCard({ p }: { p: { id: number; title: string; slug: string; image: string } }) {
@@ -30,7 +31,9 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
   const base = siteUrl();
   const s = await getSettings();
   const url = `${base}/${n.slug}/`;
-  const readId = extractDriveId(n.read_online_url);
+  // "text" novels: episodes written on the site, read in our own reader (no Drive, no download)
+  const text = n.read_mode === "text";
+  const readId = text ? null : extractDriveId(n.read_online_url);
   const dl = { apiKey: s.google_api_key || "", size: n.pdf_size || 0, site: s.site_name };
   if (readId) {
     // open the connections to Google's viewer in the page's first bytes (before any JS runs)
@@ -38,12 +41,12 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
     preconnect("https://www.gstatic.com", { crossOrigin: "anonymous" });
     preconnect("https://drive.google.com", { crossOrigin: "use-credentials" });
   }
-  const dlId = extractDriveId(n.download_url);
+  const dlId = text ? null : extractDriveId(n.download_url);
   // outside links: say honestly where they go (a WhatsApp channel or a YouTube playlist is not a PDF)
-  const readOut = !readId && n.read_online_url ? outsideLink(n.read_online_url) : null;
-  const dlOut = !dlId && n.download_url ? outsideLink(n.download_url) : null;
+  const readOut = !text && !readId && n.read_online_url ? outsideLink(n.read_online_url) : null;
+  const dlOut = !text && !dlId && n.download_url ? outsideLink(n.download_url) : null;
   // a "download" that is not a file is hidden; if it goes to the same page as "read", show one button only
-  const showDl = !!n.download_url && s.download_enabled !== false && (dlId ? true : dlOut?.kind === "file" || (!!dlOut && n.download_url !== n.read_online_url && !readOut));
+  const showDl = !text && !!n.download_url && s.download_enabled !== false && (dlId ? true : dlOut?.kind === "file" || (!!dlOut && n.download_url !== n.read_online_url && !readOut));
   const cover = n.image ? thumbUrl(n.image, 400) : placeholderCover(n.title);
   const imgText = await getImageText([n.image, n.writer?.profile_pic || "", ...htmlImagePaths(n.description)]);
   const coverText = imgText[n.image] || null;
@@ -53,7 +56,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
 
   return (
     <>
-      <JsonLd data={bookSchema(base, { ...n, writer: n.writer, facts: n.facts, episodes: n.episodes }, coverText)} />
+      <JsonLd data={bookSchema(base, { ...n, writer: n.writer, facts: n.facts, episodes: text ? n.chapters : n.episodes }, coverText)} />
       <JsonLd data={breadcrumb(base, [...(n.category ? [{ name: n.category.name, path: `/${n.category.slug}/` }] : []), { name: n.title, path: `/${n.slug}/` }])} />
       {hasSeries ? (
         <JsonLd
@@ -117,7 +120,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                   <time dateTime={n.posted_date}>{fmtDate(n.posted_date)}</time>
                 )}
               </span>
-              {n.pages ? (
+              {n.pages && !text ? (
                 <span className="sp-meta-item">
                   <i className="fa-regular fa-file-lines" style={{ width: "0.75rem", height: "0.75rem" }}></i>
                   {n.pages} pages
@@ -125,7 +128,13 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
               ) : null}
             </div>
 
-            {n.read_online_url || n.download_url ? (
+            {text ? (
+              n.chapters.length ? (
+                <div className="sp-actions-wrap">
+                  <TextReadButton pid={n.id} chapters={n.chapters} />
+                </div>
+              ) : null
+            ) : n.read_online_url || n.download_url ? (
               <div className="sp-actions-wrap">
                 {readId ? (
                   <ReadButton pid={n.id} driveId={readId} title={n.title} totalPages={n.pages || 0} cover={cover} dl={dl} preload={s.reader_preload !== false} />
@@ -161,9 +170,14 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                 ) : null}
               </div>
             ) : null}
-            {n.episodes.length ? <EpisodeList pid={n.id} title={n.title} cover={cover} episodes={n.episodes} dl={{ site: s.site_name }} downloads={s.download_enabled !== false} /> : null}
+            {!text && n.episodes.length ? <EpisodeList pid={n.id} title={n.title} cover={cover} episodes={n.episodes} dl={{ site: s.site_name }} downloads={s.download_enabled !== false} /> : null}
           </div>
         </div>
+
+        {text ? (
+          // full width (on phones the column next to the cover is too narrow for episode names)
+          <TextEpisodeList pid={n.id} novel={n.title} writer={n.writer?.name || ""} site={s.site_name || "Kitab Nagri"} chapters={n.chapters} />
+        ) : null}
 
         <div className="sp-table-wrap">
           <table className="sp-table">
@@ -197,19 +211,31 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                   </td>
                 </tr>
               ) : null}
-              {n.file_size ? (
+              {text ? (
+                <>
+                  <tr>
+                    <td>Format</td>
+                    <td>Online reading (episodes)</td>
+                  </tr>
+                  <tr>
+                    <td>Episodes</td>
+                    <td>{n.chapters.length || "Coming soon"}</td>
+                  </tr>
+                </>
+              ) : null}
+              {n.file_size && !text ? (
                 <tr>
                   <td>File Size</td>
                   <td>{n.file_size}</td>
                 </tr>
               ) : null}
-              {n.file_type ? (
+              {n.file_type && !text ? (
                 <tr>
                   <td>File Format</td>
                   <td>{n.file_type}</td>
                 </tr>
               ) : null}
-              {n.pages ? (
+              {n.pages && !text ? (
                 <tr>
                   <td>Pages</td>
                   <td>{n.pages}</td>

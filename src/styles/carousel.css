@@ -124,3 +124,35 @@
 /* search results: writers row */
 .search-writers{padding-top:14px}
 .search-sec-h{font-size:.95rem;font-weight:800;color:#1e293b;margin:0 0 8px}
+
+/* Writer page: profile header (picture, name, short bio, social accounts) */
+.wr-head-wrap{background:linear-gradient(180deg,#f8fafc,#fff);border-bottom:1px solid #eef2f6}
+.wr-head{display:flex;align-items:flex-start;gap:18px;padding-top:24px;padding-bottom:22px}
+.wr-av{flex:none;width:88px;height:88px;border-radius:50%;object-fit:cover;background:#e2e8f0;box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--theme-secondary,#0e7490) 35%,transparent)}
+.wr-av-l{display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:#fff;background:var(--theme-secondary,#0e7490)}
+.wr-info{flex:1;min-width:0}
+.wr-info h1{margin:0;font-size:clamp(1.45rem,3.2vw,2rem);font-weight:800!important;line-height:1.2;color:#0f172a}
+.wr-meta{margin:4px 0 0;color:#64748b;font-size:.86rem;font-weight:600}
+.wr-bio{margin:8px 0 0;max-width:720px;color:#334155;font-size:.92rem;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wr-social{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
+.wr-s{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 11px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;font-size:.8rem;font-weight:700;text-decoration:none;transition:background .15s,color .15s,border-color .15s,transform .15s}
+.wr-s i{width:16px;height:16px}
+.wr-s:hover{transform:translateY(-1px);color:#fff;border-color:transparent}
+.wr-s-facebook i{color:#1877f2}.wr-s-facebook:hover{background:#1877f2}
+.wr-s-instagram i{color:#e1306c}.wr-s-instagram:hover{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}
+.wr-s-youtube i{color:#ff0000}.wr-s-youtube:hover{background:#ff0000}
+.wr-s-tiktok i,.wr-s-x i,.wr-s-threads i{color:#000}.wr-s-tiktok:hover,.wr-s-x:hover,.wr-s-threads:hover{background:#000}
+.wr-s-telegram i{color:#229ed9}.wr-s-telegram:hover{background:#229ed9}
+.wr-s-whatsapp i{color:#25d366}.wr-s-whatsapp:hover{background:#25d366}
+.wr-s-pinterest i{color:#e60023}.wr-s-pinterest:hover{background:#e60023}
+.wr-s-website i{color:var(--theme-secondary,#0e7490)}.wr-s-website:hover{background:var(--theme-secondary,#0e7490)}
+.wr-s:hover i{color:#fff}
+@media (max-width:560px){
+  .wr-head{gap:14px;padding-top:18px;padding-bottom:16px}
+  .wr-av{width:68px;height:68px}
+  .wr-av-l{font-size:1.6rem}
+  .wr-bio{font-size:.88rem;-webkit-line-clamp:4}
+  .wr-s{width:38px;height:38px;padding:0;justify-content:center}
+  .wr-s span{display:none}
+  .wr-s i{width:18px;height:18px}
+}
