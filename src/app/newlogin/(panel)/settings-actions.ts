@@ -6,6 +6,7 @@ import { back, bool, bustSite, file, imageFrom, int, num, requireAdmin, str } fr
 import { saveImage, storageDir } from "@/lib/storage";
 import type { Banner, Settings } from "@/lib/types";
 import { tabById } from "@/lib/settingsSchema";
+import { parseAdCode } from "@/lib/ads";
 
 async function patch(p: Partial<Settings>) {
   await (await col.settings()).updateOne({ _id: 1 }, { $set: p }, { upsert: true });
@@ -99,6 +100,36 @@ export async function saveSettings(fd: FormData) {
   }
   await patch(p as Partial<Settings>);
   back(`/newlogin/settings/?tab=${tab.id}`, `${tab.label} settings saved ✓`);
+}
+
+export async function saveAds(fd: FormData) {
+  await requireAdmin(true);
+  const rawClient = str(fd, "ads_client", 120);
+  const parsed = parseAdCode(rawClient);
+  const cleanClient = (parsed.client || rawClient).trim();
+  const cleanSlot = str(fd, "ads_slot", 40).replace(/\D/g, "");
+  const rawEvery = int(fd, "ads_archive_every") ?? 12;
+  const rawLayout = str(fd, "ads_layout", 50000);
+  let ads_layout = "";
+  if (rawLayout) {
+    try {
+      const list = JSON.parse(rawLayout);
+      if (Array.isArray(list)) ads_layout = JSON.stringify(list);
+    } catch {
+      ads_layout = "";
+    }
+  }
+  await patch({
+    ads_enabled: bool(fd, "ads_enabled"),
+    ads_auto_ads: bool(fd, "ads_auto_ads"),
+    ads_show_label: bool(fd, "ads_show_label"),
+    ads_client: cleanClient,
+    ads_slot: cleanSlot,
+    ads_archive_every: Math.min(24, Math.max(3, rawEvery)),
+    ads_layout,
+    ads_txt_extra: str(fd, "ads_txt_extra", 10000),
+  });
+  back("/newlogin/ads/", "AdSense settings & placements saved ✓");
 }
 
 // ── Menus ────────────────────────────────────────────────────

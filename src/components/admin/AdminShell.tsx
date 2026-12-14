@@ -64,6 +64,7 @@ export default function AdminShell({ user, badges, children }: { user: { usernam
       ],
     },
     { label: "Settings", icon: "fa-gear", href: `${A}/settings/`, main: true },
+    { label: "AdSense & Ads", icon: "fa-bullhorn", href: `${A}/ads/`, main: true },
     { label: "SEO Health", icon: "fa-magnifying-glass-chart", href: `${A}/seo/`, main: true },
     { label: "Image SEO (AI)", icon: "fa-wand-magic-sparkles", href: `${A}/image-seo/`, main: true },
     { label: "Schema data (AI)", icon: "fa-code", href: `${A}/schema-ai/`, main: true },

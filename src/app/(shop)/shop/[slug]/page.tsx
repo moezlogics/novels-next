@@ -10,6 +10,7 @@ import { ProductBuy, ProductGallery, ShopNav } from "@/components/shop/ShopUI";
 import ProductGrid, { Stars, rs } from "@/components/shop/ProductGrid";
 import { ReviewForm, ViewBeacon } from "@/components/shop/ProductExtras";
 import JsonLd from "@/components/JsonLd";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,7 @@ export default async function ProductPage({ params }: Props) {
       <JsonLd data={breadcrumb(base, [{ name: s.shop_title || "Bookstore", path: "/shop/" }, ...(p.seller ? [{ name: p.seller.name, path: `/shop/seller/${p.seller.slug}/` }] : []), { name: p.title, path: `/shop/${p.slug}/` }])} />
       <ShopNav title="Book details" back="/shop/" right="cart" />
       <div className="shop-container">
+        <AdZone page="shop" at="top" />
         <div className="sp-details-container">
           <ProductGallery title={p.title} image={p.image} gallery={p.gallery} video={p.video_url} />
           <div className="sp-details-info">
@@ -226,6 +228,7 @@ export default async function ProductPage({ params }: Props) {
             <ProductGrid items={related} />
           </section>
         ) : null}
+        <AdZone page="shop" at="bottom" />
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import { Banners } from "@/components/site/HomeClient";
 import ComingSoon from "@/components/site/ComingSoon";
 import PreviewCookie from "@/components/site/PreviewCookie";
 import JsonLd from "@/components/JsonLd";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export default async function ShopIndex({ searchParams }: { searchParams: Promis
       <div className="shop-container">
         {page === 1 && !f.q ? <Banners mobile={s.banner_mobile || []} desktop={s.banner_desktop || []} /> : null}
         <ShopSearch value={f.q} />
+        <AdZone page="shop" at="top" />
         <div className="shop-toolbar">
           <div className="shop-chips">
             {SORTS.map((o) => (
@@ -108,6 +110,7 @@ export default async function ShopIndex({ searchParams }: { searchParams: Promis
             </Link>
           </div>
         )}
+        <AdZone page="shop" at="bottom" />
         {s.sellers_enabled !== false ? (
           <div className="shop-sell-cta">
             <div>

@@ -3,6 +3,7 @@ import JsonLd from "../JsonLd";
 import { breadcrumb } from "@/lib/seo";
 import { siteUrl } from "@/lib/settings";
 import { stripTags } from "@/lib/utils";
+import { AdZone } from "../ads/AdSlot";
 
 export default function CustomPageView({ page }: { page: { title: string; slug: string; content: string } }) {
   const base = siteUrl();
@@ -17,9 +18,11 @@ export default function CustomPageView({ page }: { page: { title: string; slug: 
         </div>
       </div>
       <div className="global-container py-12">
+        <AdZone page="other" at="top" />
         <div className="p-1 md:p-3">
           <div className="kn-prose max-w-none article-content" dangerouslySetInnerHTML={{ __html: normalizeHeadings(page.content) }} />
         </div>
+        <AdZone page="other" at="bottom" />
       </div>
     </>
   );

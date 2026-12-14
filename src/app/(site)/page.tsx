@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { normalizeHeadings } from "@/lib/utils";
 import "@/styles/index.css";
 import "@/styles/carousel.css";
@@ -11,6 +12,8 @@ import BookCard from "@/components/site/BookCard";
 import JsonLd from "@/components/JsonLd";
 import { Banners, HomeRecentLoadMore } from "@/components/site/HomeClient";
 import RoundCarousel from "@/components/site/RoundCarousel";
+import { AdUnitView, AdZone } from "@/components/ads/AdSlot";
+import { adsAt, toAdConfig } from "@/lib/ads";
 
 export const revalidate = 3600;
 
@@ -30,6 +33,9 @@ export default async function HomePage() {
     getTrendingPosts(8),
   ]);
   const recent = recentArchive.items;
+  const adConf = toAdConfig(s);
+  const homeFeed = adsAt(adConf, "home", "feed");
+  const homeEvery = adConf.archiveEvery;
   // the first cover is the biggest thing on a phone screen: start downloading it from the <head>
   const lcp = recent[0]?.image;
   if (lcp) preload(thumbUrl(lcp, 400), { as: "image", imageSrcSet: coverSrcSet(lcp), imageSizes: "(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 33vw", fetchPriority: "high" });
@@ -74,6 +80,7 @@ export default async function HomePage() {
       ) : null}
 
       <div className="global-container pt-1 pb-6">
+        <AdZone page="home" at="after:cats" />
         {recent.length ? (
           <>
             <div className="mb-3 mt-1">
@@ -83,13 +90,19 @@ export default async function HomePage() {
             </div>
               <div className="kn-novel-grid">
                 {recent.map((p, i) => (
-                <BookCard key={p.id} post={p} eager={i < 3} />
+                  <Fragment key={p.id}>
+                    <BookCard post={p} eager={i < 3} />
+                    {homeFeed.length && (i + 1) % homeEvery === 0 && i < recent.length - 1 ? (
+                      <AdUnitView unit={homeFeed[Math.floor(i / homeEvery) % homeFeed.length]!} className="kn-ad--feed" suffix={`h-${i}`} />
+                    ) : null}
+                  </Fragment>
                 ))}
                 {recentArchive.total > recent.length ? <HomeRecentLoadMore initialIds={recent.map((p) => p.id)} total={recentArchive.total} /> : null}
               </div>
             </>
         ) : null}
 
+            <AdZone page="home" at="after:recent" />
             <Banners mobile={s.banner_mobile || []} desktop={s.banner_desktop || []} />
 
             {famous.length ? (
@@ -106,6 +119,7 @@ export default async function HomePage() {
                   </div>
                 </>
         ) : null}
+            <AdZone page="home" at="after:famous" />
 
                 {trending.length >= 4 ? (
                   <>
@@ -121,6 +135,7 @@ export default async function HomePage() {
                       </div>
                     </>
         ) : null}
+                    <AdZone page="home" at="after:trending" />
 
                     {!recent.length && !famous.length ? <p className="py-10 text-center text-slate-500">No posts available at the moment.</p> : null}
 
@@ -132,6 +147,7 @@ export default async function HomePage() {
                         <RoundCarousel items={writers} label="Writers" eager={0} />
                       </section>
                     ) : null}
+                    <AdZone page="home" at="after:writers" />
 
                     {s.homepage_content || s.homepage_content_title ? (
                       <section className="home-bottom-content mt-8 md:mt-10 pt-6 border-t border-slate-200" aria-label="Homepage content">
@@ -139,6 +155,7 @@ export default async function HomePage() {
                         {s.homepage_content ? <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.homepage_content) }} /> : null}
                       </section>
                     ) : null}
+                    <AdZone page="home" at="bottom" />
                   </div>
               </>
             );

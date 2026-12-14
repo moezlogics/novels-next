@@ -21,6 +21,7 @@ export function bustSite() {
   revalidateTag("comments", { expire: 0 });
   revalidateTag("sitemap", { expire: 0 });
   revalidatePath("/", "layout");
+  revalidatePath("/ads.txt");
 }
 
 export function str(fd: FormData, k: string, max = 100000): string {

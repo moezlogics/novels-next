@@ -585,6 +585,15 @@ export interface Settings {
   custom_footer_code?: string;
   custom_css?: string;
 
+  ads_enabled?: boolean;
+  ads_auto_ads?: boolean;
+  ads_client?: string;
+  ads_slot?: string;
+  ads_archive_every?: number;
+  ads_show_label?: boolean;
+  ads_layout?: string;
+  ads_txt_extra?: string;
+
   shop_title?: string;
   shop_description?: string;
   shop_indexable?: boolean;

@@ -8,6 +8,7 @@ import { excerpt, mediaUrl, thumbUrl } from "@/lib/utils";
 import { FloatingCart, ShopNav } from "@/components/shop/ShopUI";
 import ProductGrid, { Pager } from "@/components/shop/ProductGrid";
 import JsonLd from "@/components/JsonLd";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,7 @@ export default async function StorePage({ params, searchParams }: Props) {
       <JsonLd data={breadcrumb(base, [{ name: s.shop_title || "Bookstore", path: "/shop/" }, { name: st.name, path: `/shop/seller/${st.slug}/` }])} />
       <ShopNav title={st.name} back="/shop/" right="cart" />
       <div className="shop-container">
+        <AdZone page="shop" at="top" />
         <div className="shop-store-head" style={st.banner ? { backgroundImage: `url(${mediaUrl(st.banner)})` } : undefined}>
           <div className="shop-store-id">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -114,6 +116,7 @@ export default async function StorePage({ params, searchParams }: Props) {
         ) : (
           <p style={{ color: "var(--shop-gray)" }}>No books for sale right now.</p>
         )}
+        <AdZone page="shop" at="bottom" />
       </div>
       <FloatingCart />
     </>

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import "@/styles/carousel.css";
 import { getArchive, getCarouselCategories, getCarouselWriters, getCategory, getImageText, getWriter, getWriterGenres } from "@/lib/data";
 import RoundCarousel from "./RoundCarousel";
@@ -9,6 +10,8 @@ import BookCard from "./BookCard";
 import { normalizeHeadings, thumbUrl } from "@/lib/utils";
 import { socialList } from "@/lib/socials";
 import LoadMore from "./LoadMore";
+import { AdUnitView, AdZone } from "../ads/AdSlot";
+import { adsAt, toAdConfig } from "@/lib/ads";
 
 export default async function ArchiveView({ kind, id, search, page = 1 }: { kind: "category" | "writer" | "search"; id?: number; search?: string; page?: number }) {
   const base = siteUrl();
@@ -56,6 +59,9 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
     writerPicAlt = (writer.profile_pic && it[writer.profile_pic]?.alt) || `${writer.name}, Urdu novelist`;
   }
   const socials = writer ? socialList(writer.socials) : [];
+  const adConf = toAdConfig(s);
+  const archFeed = adsAt(adConf, "archive", "feed");
+  const archEvery = adConf.archiveEvery;
   const query = new URLSearchParams();
   if (filter.categoryId) query.set("category", String(filter.categoryId));
   if (filter.writerId) query.set("writer", String(filter.writerId));
@@ -133,14 +139,22 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
       ) : null}
 
       <div className="global-container py-10">
+        <AdZone page="archive" at="top" />
         {kind === "search" && foundWriters.length && items.length ? <h2 className="search-sec-h">Novels</h2> : <h2 className="sr-only">{kind === "search" ? `Novels matching “${search}”` : /novels?\s*$/i.test(heading) ? heading : `${heading} novels`}</h2>}
         <div id="posts-container" className="kn-novel-grid">
           {items.length ? (
-            items.map((p, i) => <BookCard key={p.id} post={p} coverClass="mb-4" small={false} eager={i < 3} />)
+            items.map((p, i) => (
+              <Fragment key={p.id}>
+                <BookCard post={p} coverClass="mb-4" small={false} eager={i < 3} />
+                {archFeed.length && (i + 1) % archEvery === 0 && i < items.length - 1 ? (
+                  <AdUnitView unit={archFeed[Math.floor(i / archEvery) % archFeed.length]!} className="kn-ad--feed" suffix={`a-${i}`} />
+                ) : null}
+              </Fragment>
+            ))
           ) : (
             <div className="col-span-full rounded-md border border-amber-100 bg-amber-50 px-4 py-6 text-center text-amber-700">No novels found matching your criteria.</div>
           )}
-          {totalPages > page ? <LoadMore query={query.toString()} totalPages={totalPages} start={page} /> : null}
+          {totalPages > page ? <LoadMore query={query.toString()} totalPages={totalPages} start={page} initialCount={(page - 1) * 12 + items.length} /> : null}
         </div>
         {slug && page > 1 ? (
           <a href={`/${slug}/`} className="kn-first">
@@ -155,6 +169,7 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
             </noscript>
           </>
         ) : null}
+        <AdZone page="archive" at="bottom" />
       </div>
 
       {/* the description is shown on page 1 only, so pages 2, 3… don't repeat the same text */}
@@ -165,6 +180,7 @@ export default async function ArchiveView({ kind, id, search, page = 1 }: { kind
           </div>
         </div>
       ) : null}
+      <AdZone page="archive" at="end" wrap="global-container pb-6" />
     </>
   );
 }

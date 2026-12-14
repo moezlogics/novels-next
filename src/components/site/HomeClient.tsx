@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Banner, PostCard } from "@/lib/types";
 import { mediaUrl } from "@/lib/utils";
 import BookCard from "./BookCard";
+import { AdUnitView, useAdsAt, useAdsConfig } from "../ads/AdSlot";
 
 function BannerSet({ list, kind }: { list: Banner[]; kind: "m" | "d" }) {
   const track = useRef<HTMLDivElement>(null);
@@ -76,6 +77,8 @@ export function HomeRecentLoadMore({ initialIds, total }: { initialIds: number[]
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const lockRef = useRef(false);
+  const feedUnits = useAdsAt("home", "feed");
+  const every = useAdsConfig().archiveEvery || 12;
 
   const load = async () => {
     if (lockRef.current || exhausted || page >= totalPages) return;
@@ -108,9 +111,17 @@ export function HomeRecentLoadMore({ initialIds, total }: { initialIds: number[]
 
   return (
     <>
-      {items.map((p) => (
-        <BookCard key={p.id} post={p} />
-      ))}
+      {items.map((p, i) => {
+        const pos = initialIds.length + i + 1;
+        return (
+          <Fragment key={p.id}>
+            <BookCard post={p} />
+            {feedUnits.length && pos % every === 0 && i < items.length - 1 ? (
+              <AdUnitView unit={feedUnits[Math.floor((pos - 1) / every) % feedUnits.length]!} className="kn-ad--feed" suffix={`hl-${i}`} />
+            ) : null}
+          </Fragment>
+        );
+      })}
       {!exhausted && page < totalPages ? (
         <div className="col-span-full kn-load-more-wrap">
           <button type="button" className="kn-load-more-btn" onClick={load} disabled={busy}>

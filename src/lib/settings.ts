@@ -103,6 +103,15 @@ export const DEFAULT_SETTINGS: Settings = {
   custom_footer_code: "",
   custom_css: "",
 
+  ads_enabled: true,
+  ads_auto_ads: false,
+  ads_client: "ca-pub-2571706004681433",
+  ads_slot: "7573132907",
+  ads_archive_every: 12,
+  ads_show_label: true,
+  ads_layout: "",
+  ads_txt_extra: "",
+
   shop_title: "Bookstore",
   shop_description: "Order printed Urdu novels from writers and sellers across Pakistan. Cash on delivery.",
   shop_indexable: true,

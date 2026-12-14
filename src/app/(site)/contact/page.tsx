@@ -6,6 +6,7 @@ import { breadcrumb, buildMeta } from "@/lib/seo";
 import { whatsappUrl } from "@/lib/utils";
 import JsonLd from "@/components/JsonLd";
 import ContactForm from "@/components/site/ContactForm";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const revalidate = 3600;
 
@@ -44,6 +45,7 @@ export default async function ContactPage() {
         </div>
       </section>
       <section className="global-container static-body">
+        <AdZone page="other" at="top" />
         <div className="contact-grid">
           <aside className="static-card contact-aside">
             <h2 className="contact-aside__title">Get in Touch</h2>
@@ -97,6 +99,7 @@ export default async function ContactPage() {
             <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.contact_page_content) }} />
           </div>
         ) : null}
+        <AdZone page="other" at="bottom" />
       </section>
     </>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { breadcrumb, buildMeta } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const revalidate = 3600;
 
@@ -30,6 +31,7 @@ export default async function AboutPage() {
         </div>
       </section>
       <section className="global-container static-body">
+        <AdZone page="other" at="top" />
         <div className="static-card static-card--wide">
           {s.about_page_content?.trim() ? (
             <div className="static-prose kn-prose" dangerouslySetInnerHTML={{ __html: normalizeHeadings(s.about_page_content) }} />
@@ -46,6 +48,7 @@ export default async function AboutPage() {
             </Link>
           </div>
         </div>
+        <AdZone page="other" at="bottom" />
       </section>
     </>
   );

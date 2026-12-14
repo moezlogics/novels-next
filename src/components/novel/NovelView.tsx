@@ -12,6 +12,7 @@ import { WhatsAppGlyph } from "../site/WhatsAppFab";
 import SaveButton from "./SaveButton";
 import { TextReading } from "./TextEpisodes";
 import BookCard from "../site/BookCard";
+import { AdZone } from "../ads/AdSlot";
 
 function RelCard({ p }: { p: { id: number; title: string; slug: string; image: string } }) {
   return (
@@ -175,6 +176,8 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </div>
         </div>
 
+        <AdZone page="novel" at="after:hero" />
+
         <div className="sp-table-wrap">
           <table className="sp-table">
             <tbody>
@@ -255,6 +258,8 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </table>
         </div>
 
+        <AdZone page="novel" at="after:table" />
+
         {n.related?.length ? (
           <section className="sp-related" aria-label="Related novels">
             <h2 className="sp-related-h">Related Novels</h2>
@@ -266,10 +271,16 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </section>
         ) : null}
 
+        <AdZone page="novel" at="after:related" />
+
         {/* comments right after the related novels, so readers find them without scrolling the whole page */}
         {s.comments_enabled !== false ? <Comments postId={n.id} comments={comments} /> : null}
 
+        <AdZone page="novel" at="after:comments" />
+
         {n.description ? <div className="sp-content kn-prose" dangerouslySetInnerHTML={{ __html: withImageText(normalizeHeadings(cleanDescription(n.description)), imgText) }} /> : null}
+
+        <AdZone page="novel" at="after:description" />
 
         <div className="sp-share">
           <span className="sp-share-label">Share:</span>
@@ -302,6 +313,8 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
             </div>
           </div>
         ) : null}
+
+        <AdZone page="novel" at="after:author" />
 
         {hasSeries || n.relatedWriter.length || n.relatedCategory.length ? (
           <section className="sp-internal" aria-label="Related novels">
@@ -358,6 +371,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
           </section>
         ) : null}
 
+        <AdZone page="novel" at="bottom" />
       </div>
     </>
   );

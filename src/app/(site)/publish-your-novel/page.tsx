@@ -4,6 +4,7 @@ import { breadcrumb, buildMeta } from "@/lib/seo";
 import { whatsappUrl } from "@/lib/utils";
 import JsonLd from "@/components/JsonLd";
 import PublishForm from "@/components/site/PublishForm";
+import { AdZone } from "@/components/ads/AdSlot";
 
 export const revalidate = 3600;
 
@@ -110,6 +111,7 @@ export default async function PublishPage() {
       </section>
 
       <section className="global-container static-body">
+        <AdZone page="other" at="top" />
         <div className="static-card static-card--wide">
           <h2 className="publish-title">Free publishing for Urdu writers</h2>
           <p className="publish-lead">
@@ -254,6 +256,7 @@ export default async function PublishPage() {
             })}
           </dl>
         </div>
+        <AdZone page="other" at="bottom" />
       </section>
     </>
   );

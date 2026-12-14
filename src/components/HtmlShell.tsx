@@ -11,6 +11,8 @@ import InstantNav from "./InstantNav";
 import WhatsAppFab from "./site/WhatsAppFab";
 import JsonLd from "./JsonLd";
 import { orgSchema, websiteSchema } from "@/lib/seo";
+import { toAdConfig } from "@/lib/ads";
+import { AdProvider } from "./ads/AdSlot";
 
 function extractMetaToken(raw: string): string {
   const t = raw.trim();
@@ -20,6 +22,7 @@ function extractMetaToken(raw: string): string {
 
 export default async function HtmlShell({ bodyClass, children }: { bodyClass: string; children: ReactNode }) {
   const s = await getSettings();
+  const adConfig = toAdConfig(s);
   const vars = `:root{--theme-primary:${s.theme_primary};--theme-primary-rgb:${hexToRgb(s.theme_primary)};--theme-secondary:${s.theme_secondary};--theme-secondary-rgb:${hexToRgb(s.theme_secondary)};--theme-hover:${s.theme_hover};--font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--logo-w-m:${logoWidth(s.logo_width_mobile)};--logo-w-d:${logoWidth(s.logo_width_desktop)}}`;
   const { nodes: headNodes, metaNames } = parseHeadSnippets([s.search_console, s.custom_head_code]);
   const verify: { name: string; content: string }[] = [];
@@ -29,6 +32,7 @@ export default async function HtmlShell({ bodyClass, children }: { bodyClass: st
     ["yandex-verification", s.yandex_verification],
     ["p:domain_verify", s.pinterest_verification],
     ["facebook-domain-verification", s.facebook_domain_verification],
+    ["google-adsense-account", adConfig.enabled && adConfig.client ? adConfig.client : undefined],
   ];
   for (const [name, raw] of codes) {
     if (!raw || metaNames.has(name)) continue;
@@ -68,7 +72,9 @@ export default async function HtmlShell({ bodyClass, children }: { bodyClass: st
             )}
           </div>
         ) : null}
-        {children}
+        <AdProvider config={adConfig}>
+          {children}
+        </AdProvider>
         <InstantNav />
         <WhatsAppFab url={s.whatsapp_channel_url || ""} />
         {third.length ? <ThirdParty snippets={third} /> : null}

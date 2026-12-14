@@ -133,6 +133,16 @@ body.page-account-app .site-footer{display:none!important}
 @keyframes knToast{0%{opacity:0;transform:translate(-50%,8px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .sp-btn-dl.is-downloading{opacity:.75;pointer-events:none}
 
+/* Google AdSense responsive slots (zero CLS, collapse cleanly if unfilled) */
+.kn-ad{width:100%;margin:14px 0;overflow:hidden;text-align:center}
+.kn-ad--banner{min-height:110px}
+.kn-ad--box{min-height:260px}
+.kn-ad--auto{min-height:130px}
+.kn-ad--multiplex{min-height:280px}
+@media(min-width:640px){.kn-ad--banner{min-height:100px}.kn-ad--box{min-height:250px}.kn-ad--auto{min-height:120px}}
+.kn-ad--feed{grid-column:1 / -1;margin:8px 0}
+.kn-ad-label{margin:0 0 4px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;line-height:1.2}
+
 .kn-announce{font-size:.82rem;font-weight:600;text-align:center;padding:8px 14px;line-height:1.35}.kn-announce a{text-decoration:none}.kn-announce a:hover{text-decoration:underline}
 
 /* ═══ App feel: instant tap response, no grey flash, smooth page changes ═══ */
