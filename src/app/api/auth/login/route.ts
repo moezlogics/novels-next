@@ -1,3 +1,4 @@
+import { rememberWriterPassword } from "@/lib/pwVault";
 import { col } from "@/lib/db";
 import { checkPassword, recordAttempt, startMemberSession, tooManyAttempts } from "@/lib/auth";
 import { authSuccess } from "@/lib/memberApi";
@@ -26,5 +27,6 @@ export async function POST(req: Request) {
   if (m.status === "suspended") return Response.json({ error: "Your account has been suspended." }, { status: 403 });
   await recordAttempt(key, true);
   await startMemberSession(m);
+  await rememberWriterPassword(m, password);
   return authSuccess(m, false, b.return_url);
 }

@@ -1,6 +1,7 @@
 import { col } from "@/lib/db";
 import { checkPassword, recordAttempt, startMemberSession, tooManyAttempts } from "@/lib/auth";
 import { clientInfo, fail, logWriter, sameSite, WRITER_TTL } from "@/lib/writerAuth";
+import { rememberWriterPassword } from "@/lib/pwVault";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
 
   await startMemberSession(m, WRITER_TTL);
   await members.updateOne({ _id: m._id }, { $set: { last_login: new Date() } });
+  await rememberWriterPassword(m, password);
   await logWriter({ writerId: m.writer_id!, memberId: m._id }, "Logged in");
   return Response.json({ ok: true, next: m.must_change_pw ? "/studio/password/" : "/studio/" });
 }

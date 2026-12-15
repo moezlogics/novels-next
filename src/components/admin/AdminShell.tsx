@@ -29,6 +29,7 @@ export default function AdminShell({ user, badges, children }: { user: { usernam
         { label: "Add New", href: `${A}/posts/new/` },
         { label: "Categories", href: `${A}/categories/` },
         { label: "Writers", href: `${A}/writers/` },
+        { label: "Writer accounts", href: `${A}/writer-accounts/` },
         { label: "Writer requests", href: `${A}/writer-requests/`, badge: badges.writers },
         { label: "Series", href: `${A}/series/` },
         { label: "Comments", href: `${A}/comments/`, badge: badges.comments },

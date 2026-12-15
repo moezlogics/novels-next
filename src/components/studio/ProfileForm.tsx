@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { SOCIALS } from "@/lib/socials";
+import { WRITER_SOCIALS } from "@/lib/socials";
 import type { WriterSocials } from "@/lib/types";
 
 /** Square-crops the picked photo in the browser (it shows round everywhere) and makes it light. */
@@ -87,8 +87,8 @@ export default function ProfileForm({ name, photo, bio, shortBio, socials }: { n
 
       <div className="st-card">
         <b style={{ display: "block", marginBottom: 4 }}>Social accounts</b>
-        <p style={{ margin: "0 0 12px", fontSize: ".82rem", color: "var(--ink2)" }}>Shown as icons on your writer page. Leave empty to hide.</p>
-        {SOCIALS.map((s) => (
+        <p style={{ margin: "0 0 12px", fontSize: ".82rem", color: "var(--ink2)" }}>Shown as icons on your writer page. Each box takes a link from that app only. Leave empty to hide.</p>
+        {WRITER_SOCIALS.map((s) => (
           <div className="st-field" key={s.k}>
             <label htmlFor={`social_${s.k}`}>
               <i className={s.icon} style={{ width: 18 }}></i> {s.label}

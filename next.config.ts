@@ -19,12 +19,12 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-      // Frames may only show Google (the novel reader) and video embeds. A link inside a
+      // Frames may only show Google (the novel reader, AdSense and its ad-quality check) and video embeds. A link inside a
       // novel PDF therefore cannot open another website inside our reader.
       {
         key: "Content-Security-Policy",
         value:
-          "frame-src 'self' https://drive.google.com https://docs.google.com https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com https://www.tiktok.com https://www.instagram.com https://*.doubleclick.net https://*.googlesyndication.com",
+          "frame-src 'self' https://drive.google.com https://docs.google.com https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com https://www.tiktok.com https://www.instagram.com https://*.doubleclick.net https://*.googlesyndication.com https://www.google.com https://*.adtrafficquality.google",
       },
     ];
     return [

@@ -241,3 +241,8 @@ a.st-li:active,button.st-li:active{background:var(--soft)}
   .st-body .te-table td:first-child{width:36px;padding-left:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Admin inside a writer's Studio (opened from the admin panel): always visible, one tap back */
+.st-as{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 4px 0 11px;border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.st-as span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--warn);color:var(--card)}
+.st-as:hover span{filter:brightness(1.1)}

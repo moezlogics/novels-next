@@ -52,7 +52,9 @@ export async function POST(req: Request) {
     }
   }
   if (fd.has("socials")) {
-    const socials = cleanSocials((k) => String(fd.get(`social_${k}`) ?? ""));
+    // the writer sets only social accounts; a website link the admin added stays as it is
+    const socials = cleanSocials((k) => String(fd.get(`social_${k}`) ?? ""), true);
+    if (w.socials?.website) socials.website = w.socials.website;
     if (JSON.stringify(socials) !== JSON.stringify(w.socials || {})) {
       set.socials = socials;
       changed.push("social links");

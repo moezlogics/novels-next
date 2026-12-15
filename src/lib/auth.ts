@@ -132,3 +132,28 @@ export async function recordAttempt(key: string, ok: boolean) {
     await c.updateOne({ _id: key }, { $set: { last: Date.now(), attempts: fresh ? 1 : r!.attempts + 1 } }, { upsert: true });
   }
 }
+
+// ── Admin opens Writer Studio as a writer ────────────────────
+// A separate cookie, so the admin's own logins are untouched. It only works while the same
+// admin is still logged in to the admin panel, and ends by itself after 3 hours.
+const AS_COOKIE = "kn_studio_as";
+const AS_TTL = 60 * 60 * 3;
+
+export async function startStudioAs(adminId: number, memberId: number) {
+  const token = await sign({ uid: adminId, mid: memberId, kind: "studio-as" }, AS_TTL);
+  (await cookies()).set(AS_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: AS_TTL });
+}
+
+export async function endStudioAs() {
+  (await cookies()).delete(AS_COOKIE);
+}
+
+/** The admin and the writer login of an "Open Writer Studio" visit (works even if that login is paused). */
+export async function studioAs(): Promise<{ admin: AdminUser; m: Member } | null> {
+  const p = await verify<{ uid: number; mid: number; kind: string }>((await cookies()).get(AS_COOKIE)?.value);
+  if (!p || p.kind !== "studio-as") return null;
+  const admin = await getAdmin();
+  if (!admin || admin._id !== p.uid) return null;
+  const m = await (await col.members()).findOne({ _id: p.mid });
+  return m?.writer_id ? { admin, m } : null;
+}

@@ -249,3 +249,7 @@ input[type="search"][name="search"]::-webkit-search-cancel-button,input[type="se
 
 /* text novels (online reader) */
 .sp-text-soon{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:.9rem}
+/* A reader covers the whole screen: the page under it stops being drawn (it keeps its
+   layout and scroll place, and comes back as it was when the reader closes). */
+body.reader-open>:not(.dr),body.tr-open>*{visibility:hidden}
+body.tr-open .tr{visibility:visible}

@@ -24,6 +24,39 @@ const AdContext = createContext<AdConfig>(DEFAULT_CFG);
 
 const SCRIPT_ID = "adsbygoogle-js";
 
+/**
+ * Ads wait until the visitor starts using the page (first touch, scroll or key) or
+ * 5 seconds after it loads, then run in idle time, and never while a reader is open.
+ * AdSense is heavy: this keeps the first seconds of every page quick on cheap phones.
+ */
+function whenCalm(run: () => void) {
+  let done = false;
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const evs = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
+  const off = () => evs.forEach((e) => window.removeEventListener(e, go));
+  function go() {
+    if (done) return;
+    if (t) clearTimeout(t);
+    const b = document.body.classList;
+    if (b.contains("reader-open") || b.contains("tr-open")) {
+      t = setTimeout(go, 3000);
+      return;
+    }
+    done = true;
+    off();
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(run, { timeout: 2000 });
+    else setTimeout(run, 200);
+  }
+  evs.forEach((e) => window.addEventListener(e, go, { passive: true }));
+  t = setTimeout(go, 5000);
+  return () => {
+    done = true;
+    off();
+    if (t) clearTimeout(t);
+  };
+}
+
 function loadAdSense(client: string) {
   if (!client || typeof document === "undefined") return;
   if (document.getElementById(SCRIPT_ID) || document.querySelector('script[src*="pagead/js/adsbygoogle.js"]')) return;
@@ -39,15 +72,15 @@ function loadAdSense(client: string) {
 export function AdProvider({ config, children }: { config: AdConfig; children: ReactNode }) {
   useEffect(() => {
     if (!config.enabled || !config.autoAds || !config.client) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stop: (() => void) | undefined;
     const arm = () => {
-      timer = setTimeout(() => loadAdSense(config.client), 900);
+      stop = whenCalm(() => loadAdSense(config.client));
     };
     if (document.readyState === "complete") arm();
     else window.addEventListener("load", arm, { once: true });
     return () => {
       window.removeEventListener("load", arm);
-      if (timer) clearTimeout(timer);
+      stop?.();
     };
   }, [config.enabled, config.autoAds, config.client]);
 
@@ -101,11 +134,16 @@ function Ad({ unit, className }: { unit: AdUnit; className?: string }) {
       );
       io.observe(el);
     };
-    if (document.readyState === "complete") watch();
-    else window.addEventListener("load", watch, { once: true });
+    let stop: (() => void) | undefined;
+    const arm = () => {
+      stop = whenCalm(watch);
+    };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
     return () => {
       io?.disconnect();
-      window.removeEventListener("load", watch);
+      stop?.();
+      window.removeEventListener("load", arm);
     };
   }, [slot, near]);
 

@@ -15,11 +15,12 @@ const ICON: Record<string, string> = {
 };
 
 export default async function StudioAlerts() {
-  const { w } = await requireWriter();
+  const { w, admin } = await requireWriter();
   const notes = await col.writerNotes();
   const list = await notes.find({ writer_id: w._id }).sort({ at: -1 }).limit(60).toArray();
   // opening the page marks them read
-  if (list.some((n) => !n.read)) await notes.updateMany({ writer_id: w._id, read: false }, { $set: { read: true } });
+  // an admin looking from the admin panel leaves them unread for the writer
+  if (!admin && list.some((n) => !n.read)) await notes.updateMany({ writer_id: w._id, read: false }, { $set: { read: true } });
   return (
     <>
       <h1 className="st-h1">Notifications</h1>

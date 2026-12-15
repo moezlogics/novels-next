@@ -3,7 +3,9 @@ body.reader-open{overflow:hidden!important}
 body.reader-open .site-mobile-nav{display:none!important}
 .dr{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#0f141c;color:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 /* preloading: invisible but still on screen, so Chrome keeps rendering the pages (visibility:hidden pauses cross-origin iframes) */
-.dr.dr-hidden{opacity:0;pointer-events:none;z-index:-1}
+/* a closed novel stays loaded (keeps its page) but hidden with visibility, so the
+   browser stops drawing Google's viewer while the visitor browses the site */
+.dr.dr-hidden{visibility:hidden;pointer-events:none;z-index:-1}
 .dr *{box-sizing:border-box}
 .dr-top{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:52px;padding:0 8px;padding-top:env(safe-area-inset-top,0);background:#18202b;border-bottom:1px solid #2a3544;transition:margin .22s ease}
 .dr-focus .dr-top{margin-top:-53px}

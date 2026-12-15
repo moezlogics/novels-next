@@ -242,7 +242,7 @@ export default function DriveReader({ pid, items, requested, title, cover, total
         />
         {/* covers Google's "open in new window" button, so readers stay on our site */}
         <div className="dr-shield" aria-hidden="true" />
-        <div className="dr-dim" style={{ opacity: 1 - prefs.brightness }} />
+        {prefs.brightness < 1 ? <div className="dr-dim" style={{ opacity: 1 - prefs.brightness }} /> : null}
         {visible && loadedNonce !== nonce && !slow ? (
           <div className="dr-loading" role="status" aria-live="polite">
             <span className="dr-spin" aria-hidden="true" />

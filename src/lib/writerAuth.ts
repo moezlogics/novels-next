@@ -2,9 +2,9 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { randomInt } from "crypto";
-import { getMember } from "./auth";
+import { getMember, studioAs } from "./auth";
 import { col } from "./db";
-import type { Member, Post, Writer } from "./types";
+import type { AdminUser, Member, Post, Writer } from "./types";
 
 /*
  * Writer Studio access. A writer login is a normal member account that an admin made and
@@ -15,9 +15,15 @@ import type { Member, Post, Writer } from "./types";
 export const STUDIO = "/studio";
 export const WRITER_TTL = 60 * 60 * 24 * 30;
 
-export type WriterCtx = { m: Member; w: Writer };
+/** admin: set when an admin opened this writer's Studio from the admin panel */
+export type WriterCtx = { m: Member; w: Writer; admin?: AdminUser };
 
 export async function getWriterCtx(): Promise<WriterCtx | null> {
+  const as = await studioAs();
+  if (as) {
+    const w = await (await col.writers()).findOne({ _id: as.m.writer_id! });
+    if (w) return { m: as.m, w, admin: as.admin };
+  }
   const m = await getMember();
   if (!m?.writer_id) return null;
   const w = await (await col.writers()).findOne({ _id: m.writer_id });
@@ -28,7 +34,7 @@ export async function getWriterCtx(): Promise<WriterCtx | null> {
 export async function requireWriter(passwordPage = false): Promise<WriterCtx> {
   const ctx = await getWriterCtx();
   if (!ctx) redirect(`${STUDIO}/login/`);
-  if (ctx.m.must_change_pw && !passwordPage) redirect(`${STUDIO}/password/`);
+  if (ctx.m.must_change_pw && !passwordPage && !ctx.admin) redirect(`${STUDIO}/password/`);
   return ctx;
 }
 
@@ -53,7 +59,7 @@ export async function writerApi(req: Request, opts: { json?: boolean; allowTemp?
   if (opts.json !== false && !(req.headers.get("content-type") || "").includes("application/json")) return fail("Bad request", 403);
   const ctx = await getWriterCtx();
   if (!ctx) return fail("Please log in again.", 401);
-  if (ctx.m.must_change_pw && !opts.allowTemp) return fail("Please set your new password first.", 403);
+  if (ctx.m.must_change_pw && !opts.allowTemp && !ctx.admin) return fail("Please set your new password first.", 403);
   return ctx;
 }
 
@@ -74,8 +80,11 @@ export async function clientInfo() {
 /** Activity log line (shown to the admin on the writer page, and logins to the writer). */
 export async function logWriter(ctx: { writerId: number; memberId: number }, action: string, extra: { post_id?: number | null; detail?: string } = {}) {
   const { ip, ua } = await clientInfo();
+  // done by an admin inside the writer's Studio: say so, so the writer's history stays honest
+  const as = /\bby admin\b/.test(extra.detail || "") ? null : await studioAs().catch(() => null);
+  const detail = [extra.detail, as ? `by admin ${as.admin.username}` : ""].filter(Boolean).join(" · ");
   await (await col.writerLog())
-    .insertOne({ writer_id: ctx.writerId, member_id: ctx.memberId, action, post_id: extra.post_id ?? null, detail: (extra.detail || "").slice(0, 300), ip, ua, at: new Date() })
+    .insertOne({ writer_id: ctx.writerId, member_id: ctx.memberId, action, post_id: extra.post_id ?? null, detail: detail.slice(0, 300), ip, ua, at: new Date() })
     .catch(() => {});
 }
 

@@ -173,6 +173,8 @@ export interface Member {
   /** Bumped on password change, "log out everywhere" and pause: older logins stop working. */
   sess_v?: number;
   last_login?: Date | null;
+  /** Writer logins: the password, locked with a key from AUTH_SECRET, for the main admin to read (see pwVault.ts). */
+  pw_enc?: string | null;
 }
 
 /** What a writer did in Writer Studio (admin can read it on the writer page). */

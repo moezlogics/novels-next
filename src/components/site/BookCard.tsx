@@ -6,7 +6,7 @@ import { coverSrcSet, placeholderCover, thumbUrl } from "@/lib/utils";
   export default function BookCard({ post, eager = false, coverClass = "mb-1.5", small = true, sizes = "(min-width: 1024px) 12vw, (min-width: 768px) 25vw, 33vw" }: { post: PostCard; eager?: boolean; coverClass?: string; small?: boolean; sizes?: string }) {
     const img = post.image ? thumbUrl(post.image, 400) : placeholderCover(post.title);
     return (
-      <Link href={`/${post.slug}/`} className="flex flex-col group cursor-pointer mb-6 no-underline">
+      <Link href={`/${post.slug}/`} prefetch={false} className="flex flex-col group cursor-pointer mb-6 no-underline">
         <div className={`book-cover-wrapper ${coverClass}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="book-cover-img" src={img} srcSet={post.image ? coverSrcSet(post.image) : undefined} sizes={sizes} alt={`${post.title} novel cover`} width={300} height={375} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" />

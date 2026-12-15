@@ -216,7 +216,7 @@ export function MobileSearchButton() {
         </span>
       </button>
       {open ? (
-        <div style={{ display: "flex", position: "fixed", inset: 0, zIndex: 200, background: "rgba(255,255,255,0.97)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", flexDirection: "column", alignItems: "stretch", overflowY: "auto" }}>
+        <div style={{ display: "flex", position: "fixed", inset: 0, zIndex: 200, background: "#fff", flexDirection: "column", alignItems: "stretch", overflowY: "auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: "1px solid #e8edf2", background: "#fff", position: "sticky", top: 0, zIndex: 10, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
             <button type="button" aria-label="Close search" onClick={() => setOpen(false)} style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: "#475569", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%" }}>
               <i className="fa-solid fa-arrow-left" style={{ fontSize: 17 }}></i>
@@ -317,7 +317,7 @@ export function MobileSearchButton() {
         </button>
         {mounted ? (
           <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true">
-            <div className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} onClick={close}></div>
+            <div className={`fixed inset-0 bg-slate-900/50 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} onClick={close}></div>
             <div className={`fixed top-0 left-0 bottom-0 w-72 max-w-[80vw] bg-white shadow-2xl flex flex-col z-50 transform transition-transform duration-300 ease-out ${shown ? "translate-x-0" : "-translate-x-full"}`} style={{ backgroundColor: "#ffffff" }}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100" style={{ borderColor: "#f1f5f9" }}>
                 <span className="text-base font-bold tracking-tight text-slate-900" style={{ color: "#1e293b" }}>

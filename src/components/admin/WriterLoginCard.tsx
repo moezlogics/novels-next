@@ -1,8 +1,9 @@
 "use client";
 import { useActionState, useState } from "react";
 import { writerLoginAction, type LoginState } from "@/app/newlogin/(panel)/writers/login-actions";
+import RevealPassword from "./RevealPassword";
 
-export type WriterAccount = { email: string; status: "active" | "suspended"; mustChange: boolean; lastLogin: string | null; created: string } | null;
+export type WriterAccount = { email: string; status: "active" | "suspended"; mustChange: boolean; lastLogin: string | null; created: string; pwSaved: boolean } | null;
 export type WriterLogRow = { action: string; detail: string; at: string; device: string };
 
 const when = (iso: string | null) =>
@@ -13,9 +14,10 @@ export default function WriterLoginCard({ writerId, writerName, site, account, l
   const [state, act, busy] = useActionState<LoginState, FormData>(writerLoginAction, null);
   const [copied, setCopied] = useState(false);
   const [editEmail, setEditEmail] = useState(false);
+  const [setPw, setSetPw] = useState(false);
 
   const message = state?.password
-    ? `Assalam o Alaikum ${writerName}!\n\nYour Kitab Nagri Writer Studio login is ready.\n\nOpen: ${site}/studio/login/\nEmail: ${state.email}\nPassword: ${state.password}\n\nWhen you log in the first time, please set your own new password.`
+    ? `Assalam o Alaikum ${writerName}!\n\nYour Kitab Nagri Writer Studio login is ready.\n\nOpen: ${site}/studio/login/\nEmail: ${state.email}\nPassword: ${state.password}${state.must === false ? "" : "\n\nWhen you log in the first time, please set your own new password."}`
     : "";
 
   const Btn = ({ op, children, cls = "a-btn a-btn-g a-btn-sm", ask }: { op: string; children: React.ReactNode; cls?: string; ask?: string }) => (
@@ -50,10 +52,22 @@ export default function WriterLoginCard({ writerId, writerName, site, account, l
               <i className={copied ? "fa-solid fa-check" : "fa-brands fa-whatsapp"}></i> {copied ? "Copied" : "Copy for WhatsApp"}
             </button>
             <span className="a-muted" style={{ fontSize: ".75rem" }}>
-              This password is shown only once.
+              You can see it again later with Show (main admin).
             </span>
           </div>
         </div>
+      ) : null}
+
+      {account ? (
+        <form action="/api/studio/as/" method="post" target="_blank" className="a-row" style={{ marginBottom: 14 }}>
+          <input type="hidden" name="writer_id" value={writerId} />
+          <button className="a-btn a-btn-p a-btn-sm">
+            <i className="fa-solid fa-arrow-up-right-from-square"></i> Open Writer Studio as {writerName}
+          </button>
+          <span className="a-muted" style={{ fontSize: ".75rem", flex: "1 1 220px" }}>
+            Opens their Studio in a new tab without their password. You can do everything they can there.
+          </span>
+        </form>
       ) : null}
 
       <form action={act}>
@@ -93,6 +107,12 @@ export default function WriterLoginCard({ writerId, writerName, site, account, l
               </div>
               <div>
                 <div className="a-muted" style={{ fontSize: ".75rem" }}>
+                  Password
+                </div>
+                <RevealPassword key={state?.at || 0} writerId={writerId} saved={account.pwSaved || !!state?.password} />
+              </div>
+              <div>
+                <div className="a-muted" style={{ fontSize: ".75rem" }}>
                   Status
                 </div>
                 {account.status === "suspended" ? <span className="a-pill bad">Paused</span> : account.mustChange ? <span className="a-pill warn">Waiting for first login</span> : <span className="a-pill ok">Active</span>}
@@ -116,6 +136,9 @@ export default function WriterLoginCard({ writerId, writerName, site, account, l
               <Btn op="reset" ask="Make a new password? The writer will be logged out everywhere.">
                 <i className="fa-solid fa-rotate"></i> New password
               </Btn>
+              <button type="button" className="a-btn a-btn-g a-btn-sm" onClick={() => setSetPw((v) => !v)} aria-expanded={setPw}>
+                <i className="fa-solid fa-key"></i> Set password
+              </button>
               <Btn op="logout" ask="Log this writer out on every device?">
                 <i className="fa-solid fa-right-from-bracket"></i> Log out everywhere
               </Btn>
@@ -128,10 +151,24 @@ export default function WriterLoginCard({ writerId, writerName, site, account, l
                   <i className="fa-solid fa-pause"></i> Pause
                 </Btn>
               )}
-              <Btn op="remove" cls="a-btn a-btn-d a-btn-sm" ask="Remove this login? The writer profile and novels stay as they are.">
-                <i className="fa-solid fa-trash"></i> Remove login
+              <Btn op="remove" cls="a-btn a-btn-d a-btn-sm" ask={`Delete ${writerName}'s login (${account.email})? They won't be able to open Writer Studio. The writer profile and novels stay as they are. This can't be undone, but you can make a new login later.`}>
+                <i className="fa-solid fa-trash"></i> Delete login
               </Btn>
             </div>
+            {setPw ? (
+              <div className="a-field" style={{ marginTop: 12 }}>
+                <label>New password for {writerName}</label>
+                <div className="a-row">
+                  <input type="text" name="new_password" minLength={8} maxLength={128} autoComplete="off" spellCheck={false} placeholder="At least 8 characters" style={{ flex: "1 1 200px" }} />
+                  <Btn op="setpw" cls="a-btn a-btn-p a-btn-sm" ask="Set this password? The writer will be logged out everywhere.">
+                    Save password
+                  </Btn>
+                </div>
+                <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400, marginTop: 8 }}>
+                  <input type="checkbox" name="must_change" value="1" /> Ask the writer to choose their own password after logging in
+                </label>
+              </div>
+            ) : null}
           </>
         )}
       </form>

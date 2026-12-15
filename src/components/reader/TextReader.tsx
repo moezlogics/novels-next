@@ -1,7 +1,7 @@
 "use client";
 import "@/styles/text-reader.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { textBlocks, readMinutes } from "@/lib/textBlocks";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { textBlocks, readMinutes, type TextBlock } from "@/lib/textBlocks";
 import { loadUrduFont, urduFontReady, watchUrduFont } from "@/lib/urduFont";
 import { markDone, readDone, readProgress, saveProgress } from "@/lib/textProgress";
 import { countdown, releaseText, useClock } from "@/lib/episodeTime";
@@ -34,17 +34,110 @@ const SPACING = [
 ];
 const WM_COLOR: Record<Theme, string> = { light: "#000", sepia: "#5b4020", dark: "#fff", black: "#fff" };
 const WM_ALPHA: Record<Theme, number> = { light: 0.05, sepia: 0.065, dark: 0.045, black: 0.04 };
-const PREFS_KEY = "kn-tr-prefs";
+/** Only the settings a reader changed are kept, so better defaults reach everyone else. */
+const PREFS_KEY = "kn-tr-prefs2";
+const OLD_PREFS_KEY = "kn-tr-prefs";
+/** An episode title that only repeats its number ("Episode 3", "Qist 3", "قسط نمبر ۳"): the plate already shows it. */
+const GENERIC_TITLE = /^\s*(episode|ep|qist|qisat|part|قسط)\s*(no|number|نمبر)?[\s.:#-]*[0-9۰-۹٠-٩]+\s*$/i;
 
-function loadPrefs(): Prefs {
+const MIN_SIZE = 16;
+const MAX_SIZE = 40;
+
+/** White page and a comfortable Nastaleeq size for everyone, whatever the phone's dark mode. */
+function defaultPrefs(): Prefs {
   const small = typeof window !== "undefined" && window.innerWidth < 640;
-  const dark = typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const base: Prefs = { theme: dark ? "dark" : "light", size: small ? 21 : 24, lh: 2.15, font: "nq", align: "justify" };
+  return { theme: "light", size: small ? 23 : 26, lh: 2.15, font: "nq", align: "justify" };
+}
+
+function sane(p: Record<string, unknown> | null): Partial<Prefs> {
+  const out: Partial<Prefs> = {};
+  if (!p || typeof p !== "object") return out;
+  if (THEMES.some((t) => t.k === p.theme)) out.theme = p.theme as Theme;
+  if (typeof p.size === "number" && p.size >= MIN_SIZE && p.size <= MAX_SIZE) out.size = Math.round(p.size);
+  if (SPACING.some((s) => s.v === p.lh)) out.lh = p.lh as number;
+  if (p.font === "nq" || p.font === "nk") out.font = p.font;
+  if (p.align === "justify" || p.align === "start") out.align = p.align;
+  return out;
+}
+
+function loadSaved(): Partial<Prefs> {
   try {
-    return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+    const now = localStorage.getItem(PREFS_KEY);
+    if (now) return sane(JSON.parse(now));
+    // the first reader saved every setting at once (even ones never touched):
+    // keep only what differs from its own defaults, so the new defaults still apply
+    const old = JSON.parse(localStorage.getItem(OLD_PREFS_KEY) || "null") as Record<string, unknown> | null;
+    if (!old) return {};
+    const was = sane(old);
+    const sysDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const keep: Partial<Prefs> = {};
+    if (was.theme && was.theme !== (sysDark ? "dark" : "light")) keep.theme = was.theme;
+    if (was.size && was.size !== (window.innerWidth < 640 ? 21 : 24)) keep.size = was.size;
+    if (was.lh && was.lh !== 2.15) keep.lh = was.lh;
+    if (was.font === "nk") keep.font = "nk";
+    if (was.align === "start") keep.align = "start";
+    localStorage.setItem(PREFS_KEY, JSON.stringify(keep));
+    localStorage.removeItem(OLD_PREFS_KEY);
+    return keep;
   } catch {
-    return base;
+    return {};
   }
+}
+
+/**
+ * The episode text, split into chunks of a few paragraphs. Each chunk uses
+ * content-visibility:auto, so the phone lays out and paints only the part on
+ * screen: opening an episode, changing the size or colour, and scrolling stay
+ * light even with a long Nastaleeq episode on a cheap phone. memo(): the text
+ * is never rebuilt while the bars, sheets or progress change around it.
+ */
+const TextBody = memo(function TextBody({ blocks }: { blocks: TextBlock[] }) {
+  const chunks = useMemo(() => {
+    const out: { c: number; b: TextBlock[] }[] = [];
+    let cur: { c: number; b: TextBlock[] } = { c: 0, b: [] };
+    for (const b of blocks) {
+      cur.b.push(b);
+      // characters, plus about half a line for each paragraph's last line and gap
+      cur.c += b.k === "br" ? 45 : b.t.length + 25;
+      if (cur.c >= 1200) {
+        out.push(cur);
+        cur = { c: 0, b: [] };
+      }
+    }
+    if (cur.b.length) out.push(cur);
+    return out;
+  }, [blocks]);
+  return (
+    <div className="tr-text">
+      {chunks.map((ch, i) => (
+        <section key={i} className="tr-chunk" style={{ "--c": ch.c } as React.CSSProperties}>
+          {ch.b.map((b, j) =>
+            b.k === "br" ? (
+              <div key={j} className="tr-br" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+            ) : b.k === "h" ? (
+              <h2 key={j}>{b.t}</h2>
+            ) : (
+              <p key={j}>{b.t}</p>
+            ),
+          )}
+        </section>
+      ))}
+    </div>
+  );
+});
+
+/** Rough height of one character of text, so chunks not yet shown still take about the right space. */
+function charHeight(p: Prefs) {
+  if (typeof window === "undefined") return 1;
+  const vw = window.innerWidth;
+  const pad = Math.min(44, Math.max(18, vw * 0.05));
+  const w = Math.max(200, Math.min(760, vw) - pad * 2);
+  const k = p.font === "nq" ? 0.2 : 0.3; // average letter width ÷ font size (measured on real episodes)
+  return (k * p.size * p.size * p.lh) / w;
 }
 
 // ── Episode text: fetched only when read, scrambled on the way (see /api/read) ──
@@ -118,13 +211,18 @@ export default function TextReader({
   const [idx, setIdx] = useState(() => Math.min(Math.max(0, start), chapters.length - 1));
   const [got, setGot] = useState<{ id: number; t: string } | null>(null);
   const [err, setErr] = useState("");
-  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const saved = useRef<Partial<Prefs> | null>(null);
+  const [prefs, setPrefs] = useState<Prefs>(() => {
+    saved.current = loadSaved();
+    return { ...defaultPrefs(), ...saved.current };
+  });
   const [fontOk, setFontOk] = useState(urduFontReady);
   const [fontPct, setFontPct] = useState(0);
   const [waitFont, setWaitFont] = useState(!urduFontReady());
   const [bars, setBars] = useState(true);
   const [panel, setPanel] = useState<"" | "list" | "settings">(list ? "list" : "");
-  const [ratio, setRatio] = useState(0);
+  // read progress in steps of 5% (for the screen reader label); the bars themselves move without re-rendering
+  const [pct, setPct] = useState(0);
   const [shield, setShield] = useState(false);
   const [toast, setToast] = useState("");
   const [done, setDone] = useState<number[]>(() => readDone(pid));
@@ -132,8 +230,15 @@ export default function TextReader({
   const clock = useClock(!!upcoming);
 
   const scroller = useRef<HTMLDivElement>(null);
+  const progTop = useRef<HTMLElement>(null);
+  const progMid = useRef<HTMLElement>(null);
   const ratioRef = useRef(0);
+  const pctRef = useRef(0);
+  const barsRef = useRef(true);
+  barsRef.current = bars;
   const restore = useRef<number | null>(null);
+  /** the paragraph at the top of the screen when a setting changes: kept in place after the text re-flows */
+  const anchor = useRef<{ el: Element; top: number } | null>(null);
   const pushed = useRef(false);
   const panelRef = useRef(panel);
   panelRef.current = panel;
@@ -212,16 +317,38 @@ export default function TextReader({
 
   const ready = text != null && !waitFont;
 
-  // put the reader back where it was (saved place, or after the font swap)
+  /** progress bars follow the scroll directly (no React render per scroll step) */
+  const showProgress = useCallback((r: number) => {
+    ratioRef.current = r;
+    const t = `scaleX(${r})`;
+    if (progTop.current) progTop.current.style.transform = t;
+    if (progMid.current) progMid.current.style.transform = t;
+    const p = Math.round(r * 20) * 5;
+    if (p !== pctRef.current) {
+      pctRef.current = p;
+      setPct(p);
+    }
+  }, []);
+
+  // put the reader back where it was: the same paragraph after a setting changes,
+  // or the saved place when an episode opens / the font arrives
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !ready) return;
+    const a = anchor.current;
+    anchor.current = null;
+    if (a && a.el.isConnected) {
+      restore.current = null;
+      el.scrollTop += a.el.getBoundingClientRect().top - el.getBoundingClientRect().top - a.top;
+      showProgress(Math.min(1, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)));
+      return;
+    }
     const r = restore.current;
     restore.current = null;
+    if (r === null) return;
     el.scrollTop = r ? r * Math.max(0, el.scrollHeight - el.clientHeight) : 0;
-    ratioRef.current = r || 0;
-    setRatio(r || 0);
-  }, [ready, text, fontOk, prefs.size, prefs.lh, prefs.font]);
+    showProgress(r || 0);
+  }, [ready, text, fontOk, prefs.size, prefs.lh, prefs.font, prefs.align, showProgress]);
 
   // ── address (#ep-3), phone back button, keys, screen awake ──
   useEffect(() => {
@@ -305,29 +432,42 @@ export default function TextReader({
   // ── scrolling: progress bar, saved place, bars hide while reading ──
   const lastY = useRef(0);
   const saveT = useRef(0);
-  const onScroll = () => {
-    const el = scroller.current;
-    if (!el || !ready || !ch) return;
-    const max = Math.max(1, el.scrollHeight - el.clientHeight);
-    const r = Math.min(1, el.scrollTop / max);
-    ratioRef.current = r;
-    setRatio(r);
-    const dy = el.scrollTop - lastY.current;
-    if (Math.abs(dy) > 10) {
-      if (r > 0.985) setBars(true);
-      else if (dy > 0 && el.scrollTop > 80) setBars(false);
-      else if (dy < 0) setBars(true);
-      lastY.current = el.scrollTop;
+  const scrollRaf = useRef(0);
+  const setBarsOnce = (b: boolean) => {
+    if (barsRef.current !== b) {
+      barsRef.current = b;
+      setBars(b);
     }
-    clearTimeout(saveT.current);
-    saveT.current = window.setTimeout(() => {
-      saveProgress(pid, ch.id, r);
-      if (r > 0.92 && !done.includes(ch.id)) {
-        markDone(pid, ch.id);
-        setDone((d) => [...d, ch.id]);
-      }
-    }, 400);
   };
+  // at most one update per screen frame, however fast the finger moves
+  const onScroll = () => {
+    if (scrollRaf.current) return;
+    scrollRaf.current = requestAnimationFrame(() => {
+      scrollRaf.current = 0;
+      const el = scroller.current;
+      if (!el || !ready || !ch) return;
+      const top = el.scrollTop;
+      const max = Math.max(1, el.scrollHeight - el.clientHeight);
+      const r = Math.min(1, top / max);
+      showProgress(r);
+      const dy = top - lastY.current;
+      if (Math.abs(dy) > 10) {
+        if (r > 0.985) setBarsOnce(true);
+        else if (dy > 0 && top > 80) setBarsOnce(false);
+        else if (dy < 0) setBarsOnce(true);
+        lastY.current = top;
+      }
+      clearTimeout(saveT.current);
+      saveT.current = window.setTimeout(() => {
+        saveProgress(pid, ch.id, r);
+        if (r > 0.92 && !done.includes(ch.id)) {
+          markDone(pid, ch.id);
+          setDone((d) => [...d, ch.id]);
+        }
+      }, 400);
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(scrollRaf.current), []);
 
   const go = (i: number) => {
     if (i < 0 || i >= chapters.length) return;
@@ -341,16 +481,53 @@ export default function TextReader({
     saveProgress(pid, chapters[i].id, 0);
   };
 
-  const update = (p: Partial<Prefs>) => {
-    restore.current = ratioRef.current;
-    const n = { ...prefs, ...p };
-    setPrefs(n);
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(n));
-    } catch {
-      /* ignore */
+  /** remember which paragraph is at the top of the screen, so it stays there when the text re-flows */
+  const takeAnchor = () => {
+    const sc = scroller.current;
+    anchor.current = null;
+    if (!sc) return;
+    const box = sc.getBoundingClientRect();
+    const y = box.top + Math.min(110, box.height / 3);
+    // walk the few chunks (not hit-testing: the settings sheet may cover the text)
+    for (const c of sc.querySelectorAll(".tr-chunk")) {
+      if (c.getBoundingClientRect().bottom <= y) continue;
+      const el = [...c.children].find((k) => k.getBoundingClientRect().bottom > y) || c;
+      anchor.current = { el, top: el.getBoundingClientRect().top - box.top };
+      return;
     }
   };
+
+  const storeT = useRef(0);
+  const update = (p: Partial<Prefs>) => {
+    if ("size" in p || "lh" in p || "font" in p || "align" in p) {
+      takeAnchor();
+      const sc = scroller.current;
+      restore.current = anchor.current || !sc ? null : Math.min(1, sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight));
+    }
+    setPrefs((cur) => ({ ...cur, ...p }));
+    saved.current = { ...saved.current, ...p };
+    clearTimeout(storeT.current);
+    storeT.current = window.setTimeout(() => {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(saved.current));
+      } catch {
+        /* ignore */
+      }
+    }, 300);
+  };
+
+  // the size slider: one change per screen frame while the finger drags it
+  const sizeRaf = useRef(0);
+  const nextSize = useRef(0);
+  const slideSize = (v: number) => {
+    nextSize.current = v;
+    if (sizeRaf.current) return;
+    sizeRaf.current = requestAnimationFrame(() => {
+      sizeRaf.current = 0;
+      update({ size: nextSize.current });
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(sizeRaf.current), []);
 
   const block = (e: React.SyntheticEvent) => e.preventDefault();
   const listRef = useCallback((el: HTMLOListElement | null) => el?.querySelector(".on")?.scrollIntoView({ block: "center" }), []);
@@ -359,8 +536,8 @@ export default function TextReader({
     setBars((b) => !b);
   };
 
+  const wm = useMemo(() => watermark(site || "Kitab Nagri", prefs.theme), [site, prefs.theme]);
   if (!ch) return null;
-  const wm = watermark(site || "Kitab Nagri", prefs.theme);
   const font = prefs.font === "nq" ? "tr-nq" : "tr-nk";
 
   return (
@@ -375,8 +552,10 @@ export default function TextReader({
       onDragStart={block}
     >
       <div className="tr-prog" aria-hidden="true">
-        <i style={{ transform: `scaleX(${ratio})` }} />
+        <i ref={progTop} />
       </div>
+      {/* the light site-name marks: one still layer behind the text, never redrawn while scrolling */}
+      <div className="tr-wm" aria-hidden="true" style={{ backgroundImage: wm }} />
       <header className="tr-top">
         <button className="tr-ib" onClick={close} aria-label="Close reader" title="Close (Esc)">
           <i className="fa-solid fa-chevron-left"></i>
@@ -400,15 +579,30 @@ export default function TextReader({
           className={`tr-page ${font} tr-a-${prefs.align}`}
           lang="ur"
           dir="rtl"
-          style={{ fontSize: `${prefs.size}px`, lineHeight: prefs.lh, backgroundImage: wm } as React.CSSProperties}
+          style={{ fontSize: `${prefs.size}px`, lineHeight: prefs.lh, "--cpx": `${charHeight(prefs).toFixed(3)}px` } as React.CSSProperties}
         >
+          {/* opening plate of every episode: number, novel, writer, then the episode's own title */}
           <header className="tr-head" dir="ltr">
-            <span className="tr-kick">Episode {idx + 1}</span>
-            <h1 dir="auto">{ch.title}</h1>
-            <span className="tr-by" dir="auto">
-              {novel}
-              {writer ? <span> by {writer}</span> : null}
+            <span className="tr-ep">
+              <small>Episode</small>
+              <b>{idx + 1}</b>
             </span>
+            <h1 className="tr-novel" dir="auto">
+              {novel}
+            </h1>
+            {writer ? (
+              <p className="tr-writer">
+                <span>by</span> <b dir="auto">{writer}</b>
+              </p>
+            ) : null}
+            <i className="tr-orn" aria-hidden="true">
+              <b />
+            </i>
+            {ch.title && !GENERIC_TITLE.test(ch.title) ? (
+              <h2 className="tr-eptitle" dir="auto">
+                {ch.title}
+              </h2>
+            ) : null}
             {ch.words ? <span className="tr-len">{readMinutes(ch.words)} min read</span> : null}
           </header>
 
@@ -427,9 +621,7 @@ export default function TextReader({
               ))}
             </div>
           ) : (
-            <div className="tr-text">
-              {blocks.map((b, i) => (b.k === "br" ? <div key={i} className="tr-br" aria-hidden="true"><i /><i /><i /></div> : b.k === "h" ? <h2 key={i}>{b.t}</h2> : <p key={i}>{b.t}</p>))}
-            </div>
+            <TextBody blocks={blocks} />
           )}
 
           {ready && !err ? (
@@ -472,12 +664,12 @@ export default function TextReader({
         <button className="tr-nav" onClick={() => go(idx - 1)} disabled={!prev} aria-label="Previous episode">
           <i className="fa-solid fa-chevron-left"></i> <span>Previous</span>
         </button>
-        <button className="tr-mid" onClick={() => setPanel("list")} aria-label={`Episode ${idx + 1} of ${chapters.length}, ${Math.round(ratio * 100)}% read. Open the episode list`}>
+        <button className="tr-mid" onClick={() => setPanel("list")} aria-label={`Episode ${idx + 1} of ${chapters.length}, ${pct}% read. Open the episode list`}>
           <span className="tr-mid-t">
             {idx + 1} <small>/ {chapters.length}</small>
           </span>
           <span className="tr-mid-bar">
-            <i style={{ transform: `scaleX(${ratio})` }} />
+            <i ref={progMid} />
           </span>
         </button>
         <button className="tr-nav" onClick={() => go(idx + 1)} disabled={!next} aria-label="Next episode">
@@ -534,11 +726,11 @@ export default function TextReader({
                 </div>
                 <div className="tr-set-row tr-set-col">
                   <div className="tr-size">
-                    <button className="tr-ib tr-a-sm" onClick={() => update({ size: Math.max(16, prefs.size - 2) })} aria-label="Smaller text" disabled={prefs.size <= 16}>
+                    <button className="tr-ib tr-a-sm" onClick={() => update({ size: Math.max(MIN_SIZE, prefs.size - 2) })} aria-label="Smaller text" disabled={prefs.size <= MIN_SIZE}>
                       A
                     </button>
-                    <input type="range" min={16} max={40} step={1} value={prefs.size} onChange={(e) => update({ size: +e.target.value })} aria-label="Text size" />
-                    <button className="tr-ib tr-a-lg" onClick={() => update({ size: Math.min(40, prefs.size + 2) })} aria-label="Bigger text" disabled={prefs.size >= 40}>
+                    <input type="range" min={MIN_SIZE} max={MAX_SIZE} step={1} value={prefs.size} onChange={(e) => slideSize(+e.target.value)} aria-label="Text size" />
+                    <button className="tr-ib tr-a-lg" onClick={() => update({ size: Math.min(MAX_SIZE, prefs.size + 2) })} aria-label="Bigger text" disabled={prefs.size >= MAX_SIZE}>
                       A
                     </button>
                   </div>

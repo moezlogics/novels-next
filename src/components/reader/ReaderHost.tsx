@@ -6,8 +6,9 @@ import { downloadDrive, pdfFilename } from "@/lib/driveDownload";
 
 const DriveReader = dynamic(() => import("./DriveReader"), { ssr: false });
 
-/** How many novels stay alive in the background (each is a Google viewer). */
-const KEEP = 2;
+/** How many novels stay alive in the background (each is a Google viewer, heavy on memory):
+ *  two on most phones, one on phones with 2 GB of memory or less. */
+const keep = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 2 ? 1 : 2);
 
 /**
  * One reader for the whole site, placed in the layout so it is never thrown away
@@ -27,7 +28,7 @@ export default function ReaderHost() {
     setList((l) => {
       if (l.some((x) => x.key === c.spec.key)) return l; // keep the same frame (never move it: moving reloads it)
       let next = [...l, c.spec];
-      while (next.length > KEEP) {
+      while (next.length > keep()) {
         const oldest = next.reduce((a, b) => ((used.current.get(a.key) || 0) <= (used.current.get(b.key) || 0) ? a : b));
         next = next.filter((x) => x !== oldest);
       }

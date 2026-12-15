@@ -24,7 +24,7 @@ export default async function EditWriter({ params, searchParams }: { params: Pro
         writerId={w._id}
         writerName={w.name}
         site={siteUrl()}
-        account={m ? { email: m.email, status: m.status, mustChange: !!m.must_change_pw, lastLogin: m.last_login ? m.last_login.toISOString() : null, created: m.created_at.toISOString() } : null}
+        account={m ? { email: m.email, status: m.status, mustChange: !!m.must_change_pw, lastLogin: m.last_login ? m.last_login.toISOString() : null, created: m.created_at.toISOString(), pwSaved: !!m.pw_enc } : null}
         logs={m ? logs.map((l) => ({ action: l.action, detail: l.detail || "", at: l.at.toISOString(), device: deviceName(l.ua) })) : []}
       />
     </>
