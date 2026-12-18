@@ -13,7 +13,7 @@ function canPreload() {
   return !(c?.saveData || /(^|-)2g$/.test(c?.effectiveType || ""));
 }
 
-export function ReadButton({ pid, driveId, title, totalPages, cover, dl, preload = true }: { pid: number; driveId: string; title: string; totalPages: number; cover: string; dl?: DlInfo; preload?: boolean }) {
+export function ReadButton({ pid, driveId, title, totalPages, cover, dl, preload = true, label = "Read Online Free" }: { pid: number; driveId: string; title: string; totalPages: number; cover: string; dl?: DlInfo; preload?: boolean; label?: string }) {
   // the reader itself lives in the site layout (ReaderHost) so it keeps its place across pages
   const spec = (): ReaderSpec => ({ key: `${pid}:main`, pid, items: [{ label: title, driveId }], title, cover, totalPages, dl });
   const warm = () => readerCommand("preload", spec());
@@ -42,8 +42,8 @@ export function ReadButton({ pid, driveId, title, totalPages, cover, dl, preload
   }, [pid, preload]);
 
   return (
-    <button type="button" className="sp-btn sp-btn-read" aria-label={`Read Online Free: ${title}`} onPointerEnter={warm} onTouchStart={warm} onFocus={warm} onClick={() => readerCommand("open", spec())}>
-      <Ico name="read" /> Read Online Free
+    <button type="button" className="sp-btn sp-btn-read" aria-label={`${label}: ${title}`} onPointerEnter={warm} onTouchStart={warm} onFocus={warm} onClick={() => readerCommand("open", spec())}>
+      <Ico name="read" /> {label}
     </button>
   );
 }
@@ -62,7 +62,7 @@ const host = (u: string) => {
 };
 
 /** Episodes: Drive links open in the site's reader (with an episode switcher); other links open that site (nofollow). */
-export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true }: { pid: number; title: string; cover: string; episodes: EpisodeView[]; dl?: DlInfo; downloads?: boolean }) {
+export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true, heading = "Episodes" }: { pid: number; title: string; cover: string; episodes: EpisodeView[]; dl?: DlInfo; downloads?: boolean; heading?: string }) {
   // every Drive link becomes one reader item, named after its episode
   const items: { label: string; driveId: string }[] = [];
   for (const e of episodes) {
@@ -72,9 +72,9 @@ export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true 
   const open = (driveId: string) =>
     readerCommand("open", { key: `${pid}:ep`, pid, items, start: Math.max(0, items.findIndex((x) => x.driveId === driveId)), title, cover, totalPages: 0, dl: { site: dl?.site } });
   return (
-    <section className="sp-episodes" aria-label="Episodes">
+    <section className="sp-episodes" aria-label={heading}>
       <h2 className="sp-episodes-title">
-        <Ico name="read" /> Episodes <span>({episodes.length})</span>
+        <Ico name="read" /> {heading} <span>({episodes.length})</span>
       </h2>
       <ol className="sp-episode-list">
         {episodes.map((e, i) => (
@@ -116,7 +116,7 @@ export function EpisodeList({ pid, title, cover, episodes, dl, downloads = true 
   );
 }
 
-export function DownloadButton({ pid, driveId, title, dl }: { pid: number; driveId: string; title: string; dl?: DlInfo }) {
+export function DownloadButton({ pid, driveId, title, dl, label = "Download Free" }: { pid: number; driveId: string; title: string; dl?: DlInfo; label?: string }) {
   const [state, setState] = useState<"" | "starting" | "started" | "error">("");
   const [waited, setWaited] = useState(0);
   const mb = dl?.size ? dl.size / 1048576 : 0;
@@ -163,7 +163,7 @@ export function DownloadButton({ pid, driveId, title, dl }: { pid: number; drive
     }
   };
 
-  const text = state === "starting" ? (waited >= 2 ? `Preparing file from Google… ${waited}s` : "Starting download…") : state === "started" ? "Download started ✓" : state === "error" ? "Tap to try again" : mb ? `Download Free (${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB)` : "Download Free";
+  const text = state === "starting" ? (waited >= 2 ? `Preparing file from Google… ${waited}s` : "Starting download…") : state === "started" ? "Download started ✓" : state === "error" ? "Tap to try again" : mb ? `${label} (${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB)` : label;
 
   return (
     <>

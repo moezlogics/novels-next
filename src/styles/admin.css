@@ -197,6 +197,10 @@
 form:has(input[name=read_mode][value=text]:checked) .pf-file{display:none}
 form:has(input[name=read_mode][value=text]:checked) .pf-text{display:block}
 @media (max-width:560px){.pf-mode{grid-template-columns:1fr}}
+/* PDF / links: button and list text */
+.pf-words{margin-top:16px;padding-top:12px;border-top:1px solid var(--a-line)}
+.pf-words summary{cursor:pointer;font-weight:700;font-size:.9rem;list-style-position:outside}
+.pf-words summary i{color:var(--a-acc);margin-right:4px}
 /* text episodes manager (TextEpisodesManager.tsx) */
 .te-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .te-top label{margin:0}

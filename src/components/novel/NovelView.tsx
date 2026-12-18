@@ -11,6 +11,7 @@ import { DownloadButton, EpisodeList, NovelTracker, ReadButton } from "./NovelCl
 import { WhatsAppGlyph } from "../site/WhatsAppFab";
 import SaveButton from "./SaveButton";
 import { TextReading } from "./TextEpisodes";
+import { DEFAULT_WORDS } from "@/lib/novelWords";
 import BookCard from "../site/BookCard";
 import { AdZone } from "../ads/AdSlot";
 
@@ -139,32 +140,32 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
             ) : n.read_online_url || n.download_url ? (
               <div className="sp-actions-wrap">
                 {readId ? (
-                  <ReadButton pid={n.id} driveId={readId} title={n.title} totalPages={n.pages || 0} cover={cover} dl={dl} preload={s.reader_preload !== false} />
+                  <ReadButton pid={n.id} driveId={readId} title={n.title} totalPages={n.pages || 0} cover={cover} dl={dl} preload={s.reader_preload !== false} label={n.words.read} />
                 ) : n.read_online_url ? (
                   <a href={n.read_online_url} target="_blank" rel="nofollow noopener noreferrer" className="sp-btn sp-btn-read">
                     {readOut?.kind === "page" ? (
                       <>
-                        <i className={readOut.icon} aria-hidden="true"></i> {readOut.label}
+                        <i className={readOut.icon} aria-hidden="true"></i> {n.words.read !== DEFAULT_WORDS.read ? n.words.read : readOut.label}
                       </>
                     ) : (
                       <>
-                        <Ico name="read" /> Read Online Free
+                        <Ico name="read" /> {n.words.read}
                       </>
                     )}
                   </a>
                 ) : null}
                 {showDl ? (
                   dlId ? (
-                    <DownloadButton pid={n.id} driveId={dlId} title={n.title} dl={dlId === readId ? dl : { apiKey: dl.apiKey, site: dl.site }} />
+                    <DownloadButton pid={n.id} driveId={dlId} title={n.title} dl={dlId === readId ? dl : { apiKey: dl.apiKey, site: dl.site }} label={n.words.download} />
                   ) : (
                     <a href={n.download_url} target="_blank" rel="nofollow noopener noreferrer" className="sp-btn sp-btn-dl">
                       {dlOut?.kind === "page" ? (
                         <>
-                          <i className={dlOut.icon} aria-hidden="true"></i> {dlOut.label}
+                          <i className={dlOut.icon} aria-hidden="true"></i> {n.words.download !== DEFAULT_WORDS.download ? n.words.download : dlOut.label}
                         </>
                       ) : (
                         <>
-                          <Ico name="download" /> Download Free
+                          <Ico name="download" /> {n.words.download}
                         </>
                       )}
                     </a>
@@ -172,7 +173,7 @@ export default async function NovelView({ novel: n, comments }: { novel: NovelDe
                 ) : null}
               </div>
             ) : null}
-            {!text && n.episodes.length ? <EpisodeList pid={n.id} title={n.title} cover={cover} episodes={n.episodes} dl={{ site: s.site_name }} downloads={s.download_enabled !== false} /> : null}
+            {!text && n.episodes.length ? <EpisodeList pid={n.id} title={n.title} cover={cover} episodes={n.episodes} dl={{ site: s.site_name }} downloads={s.download_enabled !== false} heading={n.words.list} /> : null}
           </div>
         </div>
 

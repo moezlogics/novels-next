@@ -19,6 +19,10 @@ export interface Post {
   episodes?: Episode[]; // novels published in episodes / parts
   /** "text" = episodes written on the site and read in our own text reader (no PDF, no download). */
   read_mode?: "file" | "text";
+  /** PDF / links novels, optional (see lib/novelWords): read and download button texts, heading above the episode list */
+  btn_read?: string;
+  btn_download?: string;
+  ep_heading?: string;
   download_url: string;
   file_size: string;
   file_type: string;

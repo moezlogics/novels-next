@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { col } from "./db";
 import { extractDriveId } from "./utils";
 import type { Post, PostCard } from "./types";
+import { novelWords, type NovelWords } from "./novelWords";
 
 const TAGS = { tags: ["content"], revalidate: 3600 };
 
@@ -202,6 +203,8 @@ export interface NovelDetail {
   episodes: { title: string; links: { url: string; label: string; driveId: string }[] }[];
   /** "text" = episodes are read in the site's own text reader (no PDF / download). */
   read_mode: "file" | "text";
+  /** read / download button texts and the episode list heading (admin can change them per novel) */
+  words: NovelWords;
   /** Live and scheduled episodes in order. `soon` = scheduled: `at` is its release time and it
    *  counts as live once that time has passed (checked at render and in the browser). */
   chapters: { id: number; title: string; words: number; at: string; soon?: true }[];
@@ -233,6 +236,7 @@ export const getNovel = unstable_cache(
     const p = await (await col.posts()).findOne({ _id: id });
     if (!p) return null;
     const textMode = p.read_mode === "text";
+    const words = novelWords(p);
     const [writer, cats, series, product, chapterDocs] = await Promise.all([
       p.writer_id ? (await col.writers()).findOne({ _id: p.writer_id }) : null,
       (await col.categories()).find({ _id: { $in: p.category_ids || [] } }, { projection: { name: 1, slug: 1 } }).toArray(),
@@ -288,6 +292,7 @@ export const getNovel = unstable_cache(
         .map((e, i) => ({ title: e.title || `Episode ${i + 1}`, links: (e.links || []).filter((l) => l?.url).map((l) => ({ url: l.url, label: l.label || "", driveId: extractDriveId(l.url) || "" })) }))
         .filter((e) => e.links.length),
       read_mode: textMode ? "text" : "file",
+      words,
       chapters: chapterDocs.map((c, i) =>
         c.status === "scheduled" && c.publish_at
           ? { id: c._id, title: c.title || `Episode ${i + 1}`, words: c.words || 0, at: new Date(c.publish_at).toISOString(), soon: true as const }

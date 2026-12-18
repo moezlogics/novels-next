@@ -107,6 +107,36 @@ export default async function PostForm({ post, cats, writers, series }: { post?:
                 </div>
               </div>
               <DriveTools />
+              <details className="pf-words" open={!!(p?.btn_read || p?.btn_download || p?.ep_heading)}>
+                <summary>
+                  <i className="fa-solid fa-pen"></i> Button and list text <small className="a-muted">(optional)</small>
+                </summary>
+                <p className="a-muted" style={{ fontSize: ".8rem", margin: "8px 0 12px" }}>
+                  Leave a box empty to keep the usual text.
+                </p>
+                <div className="a-grid a-g3">
+                  <div className="a-field">
+                    <label>Read button</label>
+                    <input type="text" name="btn_read" maxLength={40} defaultValue={p?.btn_read || ""} placeholder="Read Online Free" />
+                  </div>
+                  <div className="a-field">
+                    <label>Download button</label>
+                    <input type="text" name="btn_download" maxLength={40} defaultValue={p?.btn_download || ""} placeholder="Download Free" />
+                    <small>The file size is added by itself.</small>
+                  </div>
+                  <div className="a-field">
+                    <label>Heading above the episode list</label>
+                    <input type="text" name="ep_heading" maxLength={30} list="pf-ep-heading" defaultValue={p?.ep_heading || ""} placeholder="Episodes" />
+                    <small>Shown as &quot;Parts (3)&quot;: the number is added by itself.</small>
+                  </div>
+                </div>
+                <datalist id="pf-ep-heading">
+                  <option value="Parts" />
+                  <option value="Aqsaat" />
+                  <option value="Hissay" />
+                  <option value="Chapters" />
+                </datalist>
+              </details>
               </div>
             </div>
 
